@@ -379,7 +379,7 @@ export default function NoteModal({
           maxHeight: "90vh",
           display: "flex",
           flexDirection: "column",
-          fontFamily: "'Inter', 'Sora', system-ui, sans-serif",
+          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
         }}
         className="w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden"
       >
@@ -416,7 +416,7 @@ export default function NoteModal({
             </div>
             <button
               onClick={handleClose}
-              className="p-2 rounded-lg text-gray-400 hover:text-gray-600 transition-all hover:bg-black/10 backdrop-blur-sm"
+              className="p-2 rounded-lg text-slate-500 hover:text-slate-800 transition-all hover:bg-black/10 backdrop-blur-sm"
             >
               <svg
                 width="18"
@@ -444,7 +444,7 @@ export default function NoteModal({
             style={{
               background: "transparent",
               color: dark ? "#F9FAFB" : "#0F172A",
-              fontFamily: "'Inter', 'Sora', sans-serif",
+              fontFamily: "'Plus Jakarta Sans', sans-serif",
               fontSize: "26px",
               fontWeight: "700",
               letterSpacing: "-0.4px",

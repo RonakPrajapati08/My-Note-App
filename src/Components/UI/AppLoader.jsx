@@ -1,18 +1,26 @@
+const DOC_ICON =
+  "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z";
+
 // ─── AppLoader ────────────────────────────────────────────────────────────────
 export function AppLoader() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 to-violet-100">
-      <div className="bg-white/80 backdrop-blur-lg p-10 rounded-3xl shadow-2xl flex flex-col items-center gap-5">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
+    <div
+      className="min-h-screen flex items-center justify-center bg-canvas"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex flex-col items-center gap-5">
+        <div className="relative">
+          <div className="w-14 h-14 rounded-2xl bg-brand-600 grid place-items-center shadow-pop shadow-brand-600/30">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d={DOC_ICON} />
+            </svg>
+          </div>
+          <span className="absolute -inset-2 rounded-3xl border-2 border-brand-500/30 border-t-brand-600 animate-spin" />
         </div>
-        <div className="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"
-          style={{ borderWidth: "3px" }} />
         <div className="text-center">
-          <h2 className="text-lg font-black text-gray-800 tracking-tight">Noteflow</h2>
-          <p className="text-sm text-gray-500 mt-1">Loading your notes...</p>
+          <h2 className="text-lg font-extrabold text-slate-900 tracking-tight">Noteflow</h2>
+          <p className="text-sm text-slate-500 mt-0.5">Loading your workspace…</p>
         </div>
       </div>
     </div>
@@ -21,14 +29,15 @@ export function AppLoader() {
 
 // ─── SkeletonCard ─────────────────────────────────────────────────────────────
 export function SkeletonCard({ dark }) {
-  const bg = dark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100";
-  const line = dark ? "bg-gray-700" : "bg-gray-200";
+  const bg = dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200";
+  const line = dark ? "bg-slate-800" : "bg-slate-200";
 
   return (
-    <div className={`${bg} border rounded-2xl p-5 animate-pulse`}>
-      <div className={`h-4 ${line} rounded-full w-3/4 mb-3`} />
-      <div className={`h-3 ${line} rounded-full w-full mb-2`} />
-      <div className={`h-3 ${line} rounded-full w-5/6 mb-5`} />
+    <div className={`${bg} border rounded-2xl p-5 min-h-[176px] animate-pulse`}>
+      <div className={`h-4 ${line} rounded-full w-3/4 mb-4`} />
+      <div className={`h-3 ${line} rounded-full w-full mb-2.5`} />
+      <div className={`h-3 ${line} rounded-full w-5/6 mb-2.5`} />
+      <div className={`h-3 ${line} rounded-full w-2/3 mb-6`} />
       <div className="flex gap-2">
         <div className={`h-5 w-14 ${line} rounded-full`} />
         <div className={`h-5 w-14 ${line} rounded-full`} />
@@ -38,23 +47,27 @@ export function SkeletonCard({ dark }) {
 }
 
 // ─── EmptyState ───────────────────────────────────────────────────────────────
-export function EmptyState({ onAdd }) {
+export function EmptyState({ onAdd, dark }) {
   return (
-    <div className="flex flex-col items-center justify-center py-24 px-4 text-center">
-      <div className="w-20 h-20 rounded-3xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center mb-6 shadow-inner">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" className="stroke-indigo-600 dark:stroke-indigo-300" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+    <div
+      className={`flex flex-col items-center justify-center py-20 px-6 text-center rounded-3xl border border-dashed ${
+        dark ? "border-slate-700 bg-slate-900/40" : "border-slate-300 bg-white/60"
+      }`}
+    >
+      <div className="w-16 h-16 rounded-2xl bg-brand-50 dark:bg-brand-900/30 grid place-items-center mb-5">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" className="stroke-brand-600" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d={DOC_ICON} />
         </svg>
       </div>
-      <h3 className="text-xl font-bold text-gray-800 dark:text-white mb-2">
-        No notes here yet
+      <h3 className={`text-xl font-bold tracking-tight mb-2 ${dark ? "text-white" : "text-slate-900"}`}>
+        Nothing here yet
       </h3>
-      <p className="text-gray-500 dark:text-gray-400 text-sm max-w-xs leading-relaxed mb-8">
-        Capture ideas, tasks, and everything in between. Your workspace is ready.
+      <p className={`text-sm max-w-sm leading-6 mb-7 ${dark ? "text-slate-400" : "text-slate-600"}`}>
+        Capture ideas, tasks and everything in between. Create your first note and it will show up here.
       </p>
       <button
         onClick={onAdd}
-        className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-all shadow-lg shadow-indigo-200 dark:shadow-indigo-900/40 hover:scale-[1.02] active:scale-[0.98]"
+        className="inline-flex items-center gap-2 h-11 px-5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl transition-all shadow-sm shadow-brand-600/30 active:scale-[0.98]"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 4v16m8-8H4" />
@@ -62,7 +75,6 @@ export function EmptyState({ onAdd }) {
         Create your first note
       </button>
     </div>
-    
   );
 }
 

@@ -1,84 +1,61 @@
-// ─── AppLoader (default export) ───────────────────────────────────────────────
-// Used in App.jsx while auth state is being determined
-export function AppLoader() {
+import { useEffect } from "react";
+
+export default function DeleteModal({ bulk = false, onConfirm, onCancel, dark }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onCancel();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 to-violet-100">
-      <div className="bg-white/80 backdrop-blur-lg p-10 rounded-3xl shadow-2xl flex flex-col items-center gap-5">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg">
-          <svg
-            width="22" height="22" viewBox="0 0 24 24"
-            fill="none" stroke="white" strokeWidth="2.5"
-            strokeLinecap="round" strokeLinejoin="round"
-          >
-            <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+      onClick={onCancel}
+      role="presentation"
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-title"
+        aria-describedby="delete-desc"
+        onClick={(e) => e.stopPropagation()}
+        className={`w-full max-w-md rounded-2xl border p-6 shadow-pop animate-fade-in ${
+          dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
+        }`}
+      >
+        <div className="w-12 h-12 rounded-xl bg-red-50 grid place-items-center mb-4">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
           </svg>
         </div>
-        <div
-          className="w-10 h-10 border-t-transparent rounded-full animate-spin"
-          style={{ border: "3px solid #6366F1", borderTopColor: "transparent" }}
-        />
-        <div className="text-center">
-          <h2 className="text-lg font-black text-gray-800 tracking-tight">Noteflow</h2>
-          <p className="text-sm text-gray-500 mt-1">Loading your notes...</p>
+        <h3 id="delete-title" className={`text-lg font-bold tracking-tight ${dark ? "text-white" : "text-slate-900"}`}>
+          {bulk ? "Delete all notes?" : "Delete this note?"}
+        </h3>
+        <p id="delete-desc" className={`text-sm leading-6 mt-1.5 ${dark ? "text-slate-400" : "text-slate-600"}`}>
+          {bulk
+            ? "Every note in this view will be permanently removed. This action cannot be undone."
+            : "This note will be permanently removed. This action cannot be undone."}
+        </p>
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 mt-6">
+          <button
+            onClick={onCancel}
+            autoFocus
+            className={`h-11 px-5 rounded-xl text-sm font-semibold border transition-colors ${
+              dark
+                ? "border-slate-700 text-slate-200 hover:bg-slate-800"
+                : "border-slate-200 text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            className="h-11 px-5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm shadow-red-600/30 transition-colors"
+          >
+            {bulk ? "Delete all" : "Delete note"}
+          </button>
         </div>
       </div>
     </div>
   );
 }
-
-// ─── SkeletonCard (named export) ──────────────────────────────────────────────
-// Shows animated placeholder cards while Firestore data loads
-export function SkeletonCard({ dark }) {
-  const bg = dark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100";
-  const line = dark ? "bg-gray-700" : "bg-gray-200";
-
-  return (
-    <div className={`${bg} border rounded-2xl p-5 animate-pulse`}>
-      <div className={`h-4 ${line} rounded-full w-3/4 mb-3`} />
-      <div className={`h-3 ${line} rounded-full w-full mb-2`} />
-      <div className={`h-3 ${line} rounded-full w-5/6 mb-5`} />
-      <div className="flex gap-2">
-        <div className={`h-5 w-14 ${line} rounded-full`} />
-        <div className={`h-5 w-14 ${line} rounded-full`} />
-      </div>
-    </div>
-  );
-}
-
-// ─── EmptyState (named export) ────────────────────────────────────────────────
-// Shows when notes array is empty after loading completes
-export function EmptyState({ onAdd }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-24 px-4 text-center">
-      <div className="w-20 h-20 rounded-3xl bg-indigo-50 flex items-center justify-center mb-6 shadow-inner">
-        <svg
-          width="36" height="36" viewBox="0 0 24 24"
-          fill="none" stroke="#6366F1" strokeWidth="1.5"
-          strokeLinecap="round" strokeLinejoin="round"
-        >
-          <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-      </div>
-      <h3 className="text-xl font-bold text-gray-800 mb-2">No notes here yet</h3>
-      <p className="text-gray-500 text-sm max-w-xs leading-relaxed mb-8">
-        Capture ideas, tasks, and everything in between. Your notes live here.
-      </p>
-      <button
-        onClick={onAdd}
-        className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-all shadow-lg shadow-indigo-200 hover:scale-[1.02] active:scale-[0.98]"
-      >
-        <svg
-          width="16" height="16" viewBox="0 0 24 24"
-          fill="none" stroke="currentColor" strokeWidth="2.5"
-          strokeLinecap="round" strokeLinejoin="round"
-        >
-          <path d="M12 4v16m8-8H4" />
-        </svg>
-        Create your first note
-      </button>
-    </div>
-  );
-}
-
-// Default export for convenience (App.jsx uses this)
-export default AppLoader;

@@ -64,15 +64,19 @@
 
 :root {
   /* font-family: 'Sora', -apple-system, BlinkMacSystemFont, sans-serif; */
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 html, body, #root {
   height: 100%;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 }
+body { color: #0F172A; background: #F6F7FB; line-height: 1.55; }
+:focus-visible { outline: 2px solid #3B82F6; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+button:not(:disabled) { cursor: pointer; }
 
 /* ─── Scrollbar ─────────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
@@ -83,7 +87,7 @@ html, body, #root {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #E5E7EB;
+  background: #CBD5E1;
   border-radius: 99px;
 }
 .dark ::-webkit-scrollbar-thumb {
@@ -92,8 +96,8 @@ html, body, #root {
 
 /* ─── Dark mode base ────────────────────────────────────────────────────────── */
 .dark body {
-  background-color: #030712;
-  color: #F9FAFB;
+  background-color: #0B1020;
+  color: #F1F5F9;
 }
 
 /* ─── Animations ────────────────────────────────────────────────────────────── */
@@ -118,12 +122,12 @@ html, body, #root {
 
 /* ─── Keyboard shortcut pill ────────────────────────────────────────────────── */
 kbd {
-  font-family: 'Sora', monospace;
+  font-family: ui-monospace, monospace;
 }
 
 /* ─── Selection color ───────────────────────────────────────────────────────── */
 ::selection {
-  background: rgba(99, 102, 241, 0.2);
+  background: rgba(37, 99, 235, 0.2);
   color: inherit;
 }
 

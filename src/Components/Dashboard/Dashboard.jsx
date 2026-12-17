@@ -149,7 +149,7 @@
 //           tags: data.tags || [],
 //           favorite: noteModal.note.favorite ?? false,
 //         });
-//         toast.success("Note updated ✨");
+//         toast.success("Note updated");
 //       } else {
 //         await addDoc(collection(db, "users", user.uid, "notes"), {
 //           title: data.title,
@@ -160,7 +160,7 @@
 //           archived: false,
 //           createdAt: serverTimestamp(),
 //         });
-//         toast.success("Note created 🎉");
+//         toast.success("Note created");
 //         confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
 //       }
 //     } catch (e) {
@@ -191,7 +191,7 @@
 //           deleteDoc(doc(db, "users", user.uid, "notes", d.id)),
 //         ),
 //       );
-//       toast.success("All notes deleted 🗑️");
+//       toast.success("All notes deleted");
 //     } catch {
 //       toast.error("Could not delete notes");
 //     }
@@ -625,7 +625,7 @@ export default function Dashboard({ user }) {
           tags: data.tags,
           favorite: noteModal.note.favorite ?? false,
         });
-        toast.success("Note updated ✨");
+        toast.success("Note updated");
       } else {
         await addDoc(collection(db, "users", user.uid, "notes"), {
           title: data.title,
@@ -636,7 +636,7 @@ export default function Dashboard({ user }) {
           archived: false,
           createdAt: serverTimestamp(),
         });
-        toast.success("Note created 🎉");
+        toast.success("Note created");
         confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
       }
     } catch (e) {
@@ -667,7 +667,7 @@ export default function Dashboard({ user }) {
           deleteDoc(doc(db, "users", user.uid, "notes", d.id)),
         ),
       );
-      toast.success("All notes deleted 🗑️");
+      toast.success("All notes deleted");
     } catch {
       toast.error("Could not delete notes");
     }
@@ -736,19 +736,20 @@ export default function Dashboard({ user }) {
         position="top-right"
         toastOptions={{
           style: {
-            borderRadius: "14px",
-            padding: "12px 18px",
-            background: dark ? "#1F2937" : "#fff",
-            color: dark ? "#F9FAFB" : "#111827",
-            boxShadow: "0 8px 32px rgba(0,0,0,0.12)",
-            border: dark ? "1px solid #374151" : "1px solid #E5E7EB",
-            fontFamily: "'Sora', sans-serif",
+            borderRadius: "12px",
+            padding: "12px 16px",
+            background: dark ? "#1E293B" : "#fff",
+            color: dark ? "#F1F5F9" : "#0F172A",
+            boxShadow: "0 10px 30px -8px rgba(15,23,42,0.25)",
+            border: dark ? "1px solid #334155" : "1px solid #E2E8F0",
+            fontFamily: "'Plus Jakarta Sans', sans-serif",
+            fontWeight: 500,
             fontSize: "14px",
           },
         }}
       />
 
-      <div className={`min-h-screen ${dark ? "bg-gray-950" : "bg-[#F8F9FC]"}`}>
+      <div className={`min-h-screen ${dark ? "bg-canvas-dark" : "bg-canvas"}`}>
         <Sidebar
           section={section}
           onSection={(s) => {
@@ -783,7 +784,7 @@ export default function Dashboard({ user }) {
 
         {isMobile && mobileSidebarOpen && (
           <div
-            className="fixed inset-0 bg-black/40 z-30"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-30"
             onClick={() => setMobileSidebarOpen(false)}
           />
         )}
@@ -825,15 +826,15 @@ export default function Dashboard({ user }) {
                 : "240px",
           }}
         >
-          <div className="p-6 md:p-8">
-            <div className="flex items-center justify-between mb-6">
+          <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
+            <div className="flex items-end justify-between gap-4 mb-6">
               <div>
                 <h1
-                  className={`text-2xl font-black ${dark ? "text-white" : "text-gray-900"}`}
+                  className={`text-2xl md:text-[28px] font-extrabold tracking-tight ${dark ? "text-white" : "text-slate-900"}`}
                 >
                   {sectionLabel}
                 </h1>
-                <p className="text-sm text-gray-500 mt-0.5">
+                <p className={`text-sm mt-1 ${dark ? "text-slate-400" : "text-slate-600"}`}>
                   {loading
                     ? "Loading..."
                     : `${filtered.length} note${filtered.length !== 1 ? "s" : ""}${activeTag ? ` · #${activeTag}` : ""}`}
@@ -843,7 +844,7 @@ export default function Dashboard({ user }) {
               {!loading && filtered.length > 0 && (
                 <button
                   onClick={() => setDeleteTarget("all")}
-                  className="flex items-center gap-2 px-3 py-2 text-sm font-semibold text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-all"
+                  className={`h-10 flex items-center gap-2 px-3.5 text-sm font-semibold rounded-xl border transition-colors ${dark ? "text-red-400 border-red-500/30 hover:bg-red-500/10" : "text-red-600 border-red-200 bg-white hover:bg-red-50"}`}
                 >
                   <svg
                     width="15"
@@ -891,7 +892,7 @@ export default function Dashboard({ user }) {
         )}
 
         {tagModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
             <TagForm
               user={user}
               onClose={() => setTagModalOpen(false)}

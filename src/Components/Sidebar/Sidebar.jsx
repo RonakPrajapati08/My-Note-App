@@ -405,16 +405,16 @@ export default function Sidebar({
   };
 
   const base = dark
-    ? "bg-gray-900 border-gray-800 text-white"
-    : "bg-white border-gray-100 text-gray-900";
+    ? "bg-slate-900 border-slate-800 text-white"
+    : "bg-white border-slate-200 text-slate-900";
 
   const activeClass = dark
-    ? "bg-indigo-900/40 text-indigo-400"
-    : "bg-indigo-50 text-indigo-600";
+    ? "bg-brand-500/15 text-brand-300"
+    : "bg-brand-50 text-brand-700";
 
   const inactiveClass = dark
-    ? "text-gray-400 hover:bg-gray-800"
-    : "text-gray-600 hover:bg-gray-100";
+    ? "text-slate-400 hover:bg-slate-800 hover:text-white"
+    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900";
 
   return (
     <>
@@ -436,9 +436,9 @@ export default function Sidebar({
       >
         {/* Logo */}
         <div
-          className={`flex items-center h-16 px-4 border-b ${dark ? "border-gray-800" : "border-gray-100"}`}
+          className={`flex items-center h-16 px-4 border-b ${dark ? "border-slate-800" : "border-slate-200"}`}
         >
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center">
+          <div className="w-9 h-9 shrink-0 rounded-xl bg-brand-600 shadow-sm shadow-brand-600/30 flex items-center justify-center">
             <svg
               width="15"
               height="15"
@@ -451,19 +451,22 @@ export default function Sidebar({
             </svg>
           </div>
           {isExpanded && (
-            <span className="ml-3 font-black text-lg">Noteflow</span>
+            <span className="ml-3 font-extrabold text-lg tracking-tight">Noteflow</span>
           )}
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 px-2 py-4 overflow-y-auto">
+        <nav className="flex-1 px-3 py-4 overflow-y-auto" aria-label="Primary">
           {NAV.map((item) => {
             const isActive = section === item.id;
             return (
               <button
                 key={item.id}
                 onClick={() => onSection(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 text-sm font-semibold
+                aria-current={isActive ? "page" : undefined}
+                title={item.label}
+                className={`w-full flex items-center gap-3 px-3 h-10 rounded-xl mb-1 text-sm font-semibold transition-colors
+                ${isExpanded ? "" : "justify-center"}
                 ${isActive ? activeClass : inactiveClass}`}
               >
                 <SvgIcon d={item.icon} filled={item.filled && isActive} />
@@ -478,8 +481,8 @@ export default function Sidebar({
             <>
               <div className="mt-6 mb-2 px-3">
                 <p
-                  className={`text-[12px] font-semibold tracking-wider uppercase ${
-                    dark ? "text-gray-500" : "text-gray-400"
+                  className={`text-[11px] font-bold tracking-widest uppercase ${
+                    dark ? "text-slate-500" : "text-slate-500"
                   }`}
                 >
                   Tags
@@ -507,17 +510,17 @@ export default function Sidebar({
                     key={name} // ✅ FIXED (no duplicate key)
                     onClick={() => onTag(isActive ? null : name)}
                     className={`
-        w-full flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1
-        transition-all duration-200
-        ${isActive ? "shadow-sm" : "hover:translate-x-[2px]"}
+        w-full flex items-center gap-3 px-3 h-9 rounded-lg mb-0.5
+        transition-colors duration-200
+        ${isActive ? "font-semibold" : dark ? "hover:bg-slate-800" : "hover:bg-slate-100"}
       `}
                     style={{
-                      backgroundColor: isActive ? color.bg : "transparent",
+                      backgroundColor: isActive ? color?.bg : undefined,
                     }}
                   >
                     {/* 🔵 Dot */}
                     <span
-                      className="w-2 h-2 rounded-full"
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: color?.dot }}
                     />
 
@@ -528,8 +531,8 @@ export default function Sidebar({
                         color: isActive
                           ? color?.text
                           : dark
-                            ? "#9CA3AF"
-                            : "#4B5563",
+                            ? "#CBD5E1"
+                            : "#475569",
                       }}
                     >
                       {name} {/* ✅ FIXED (no object render) */}
@@ -547,7 +550,7 @@ export default function Sidebar({
             <button
               onClick={onAddNote}
               className="w-10 h-10 flex items-center justify-center rounded-xl
-      bg-indigo-100 text-indigo-600 hover:bg-indigo-200 transition-all"
+      bg-brand-600 text-white hover:bg-brand-700 transition-all"
             >
               +
             </button>
@@ -556,7 +559,7 @@ export default function Sidebar({
             <button
               onClick={onOpenTagForm}
               className="w-10 h-10 flex items-center justify-center rounded-xl
-      bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all"
+      bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all"
             >
               #
             </button>
@@ -565,14 +568,14 @@ export default function Sidebar({
 
         {/* //when i click on toggle show full button */}
         {isExpanded && isMobile && (
-          <div className="px-4 py-4 border-t border-slate-200 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/50 space-y-2.5">
+          <div className={`px-4 py-4 border-t space-y-2.5 ${dark ? "border-slate-800" : "border-slate-200 bg-slate-50/60"}`}>
             {/* ➕ New Note Button */}
             <button
               onClick={onAddNote}
               className="group w-full flex items-center justify-center gap-2 px-3 py-2.5 
-                 bg-indigo-600 hover:bg-indigo-500 
+                 bg-brand-600 hover:bg-brand-700 
                  text-white text-sm font-medium rounded-xl
-                 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_4px_12px_rgba(79,70,229,0.3)]
+                 shadow-sm shadow-brand-600/30
                  transition-all duration-300 ease-out
                  active:scale-[0.98]"
             >
@@ -625,19 +628,19 @@ export default function Sidebar({
         {/* User + Logout */}
         {isExpanded && (
           <div
-            className={`px-3 py-4 border-t ${dark ? "border-gray-800" : "border-gray-100"}`}
+            className={`px-3 py-4 border-t ${dark ? "border-slate-800" : "border-slate-200"}`}
           >
             <div className="flex items-center gap-3 mb-3 px-1">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-400 to-violet-500 flex items-center justify-center text-white text-xs font-black shrink-0">
+              <div className="w-9 h-9 rounded-full bg-brand-600 flex items-center justify-center text-white text-sm font-bold shrink-0">
                 {user?.email?.[0]?.toUpperCase() || "U"}
               </div>
               <div className="min-w-0">
                 <p
-                  className={`text-xs font-bold truncate ${dark ? "text-white" : "text-gray-800"}`}
+                  className={`text-sm font-semibold truncate ${dark ? "text-white" : "text-slate-900"}`}
                 >
                   {user?.displayName || "My Account"}
                 </p>
-                <p className="text-[10px] text-gray-400 truncate">
+                <p className="text-xs text-slate-500 truncate">
                   {user?.email}
                 </p>
               </div>
@@ -645,7 +648,7 @@ export default function Sidebar({
             <button
               onClick={handleLogout}
               disabled={loggingOut}
-              className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all"
+              className="w-full flex items-center gap-2 px-3 h-9 text-[13px] font-semibold text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-60"
             >
               <svg
                 width="14"

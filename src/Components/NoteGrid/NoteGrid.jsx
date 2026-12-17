@@ -8,8 +8,8 @@ export default function NoteGrid({
   onAdd,
 }) {
   const gridClass = viewMode === "grid"
-    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-    : "grid grid-cols-1 max-w-3xl gap-4";
+    ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 md:gap-5"
+    : "grid grid-cols-1 max-w-4xl gap-3";
 
   if (loading) {
     return (
@@ -22,7 +22,7 @@ export default function NoteGrid({
   }
 
   if (notes.length === 0) {
-    return <EmptyState onAdd={onAdd} />;
+    return <EmptyState onAdd={onAdd} dark={dark} />;
   }
 
   return (
@@ -47,10 +47,10 @@ export default function NoteGrid({
         <div className="flex justify-center mt-8">
           <button
             onClick={onLoadMore}
-            className={`px-6 py-2.5 text-sm font-semibold rounded-xl border transition-all hover:scale-[1.02]
+            className={`h-11 px-6 text-sm font-semibold rounded-xl border transition-all
               ${dark
-                ? "border-gray-700 text-gray-300 hover:bg-gray-800"
-                : "border-gray-200 text-gray-600 hover:bg-white hover:shadow-sm"}`}
+                ? "border-slate-700 text-slate-200 hover:bg-slate-800"
+                : "border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:text-brand-700 shadow-card"}`}
           >
             Load more ({remaining} remaining)
           </button>
