@@ -181,8 +181,7 @@ const Signup = () => {
 
     setLoading(true);
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const userId = userCredential.user.uid;
+      await createUserWithEmailAndPassword(auth, email, password);
 
       toast.success("Account Created Successfully"); // ✅ Message improved
 

@@ -8,11 +8,14 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { db } from "../../firebase";
+import { tagName } from "../../utils/tags";
 
 export default function TagForm({ user, onClose }) {
   const [tags, setTags] = useState([]);
   const [inputTag, setInputTag] = useState("");
   const [loading, setLoading] = useState(false);
+  // Save stays disabled until the saved tags have loaded, so an empty list can never wipe note tags.
+  const [loaded, setLoaded] = useState(false);
 
   // 🔥 Load existing tags
   useEffect(() => {
@@ -25,6 +28,7 @@ export default function TagForm({ user, onClose }) {
       if (data) {
         setTags(data.tags || []);
       }
+      setLoaded(true);
     });
 
     return () => unsub();
@@ -43,7 +47,11 @@ export default function TagForm({ user, onClose }) {
   // ✅ ADD TAG
   const handleAddTag = () => {
     const tag = inputTag.trim();
-    if (!tag || tags.includes(tag)) return;
+    if (!tag) return;
+    if (tags.some((t) => tagName(t).toLowerCase() === tag.toLowerCase())) {
+      alert(`Tag "${tag}" already exists.`);
+      return;
+    }
 
     // setTags([...tags, { tag, color: generateTagColor() }]);
     setTags([
@@ -58,51 +66,46 @@ export default function TagForm({ user, onClose }) {
 
   // ✅ REMOVE TAG
   const handleRemoveTag = (tag) => {
-    setTags(tags.filter((t) => t.name !== tag));
+    setTags(tags.filter((t) => tagName(t) !== tag));
   };
 
   // 🔥 SAVE TAGS TO FIRESTORE
   const handleSave = async () => {
-    if (!user) return;
+    if (!user || !loaded) return;
 
     try {
       setLoading(true);
 
-      const ref = doc(db, "users", user.uid, "settings", "main");
+      const keep = new Set(tags.map(tagName));
 
-      // ✅ save tags
-      await setDoc(
-        ref,
-        {
-          tags,
-          updatedAt: new Date(),
-        },
-        { merge: true },
-      );
-
-      // 🔥 SYNC NOTES (MAIN LOGIC)
+      // 1) Read-only: find notes that still carry a tag which is being removed.
       const notesRef = collection(db, "users", user.uid, "notes");
       const snap = await getDocs(notesRef);
+      const affected = snap.docs.filter((d) =>
+        (d.data().tags || []).some((t) => !keep.has(tagName(t))),
+      );
 
-      const updates = snap.docs.map(async (docSnap) => {
-        const note = docSnap.data();
+      // 2) Ask before touching any note. Notes are never deleted, only the tag is removed.
+      if (affected.length > 0) {
+        const ok = window.confirm(
+          `${affected.length} note${affected.length !== 1 ? "s" : ""} will have a removed tag taken off.\n` +
+            "The notes themselves will NOT be deleted.\n\nContinue?",
+        );
+        if (!ok) return;
+      }
 
-        if (!note.tags || note.tags.length === 0) return;
+      // 3) Save tag list (single source of truth for tag colours).
+      const ref = doc(db, "users", user.uid, "settings", "main");
+      await setDoc(ref, { tags, updatedAt: new Date() }, { merge: true });
 
-        // 👉 keep only valid tags
-        // const cleanedTags = note.tags.filter((t) => tags.includes(t));
-        const tagNames = tags.map((t) => t.name);
-
-        const cleanedTags = note.tags.filter((t) => tagNames.includes(t));
-
-        if (cleanedTags.length !== note.tags.length) {
-          return updateDoc(docSnap.ref, {
-            tags: cleanedTags,
-          });
-        }
-      });
-
-      await Promise.all(updates);
+      // 4) Only strip removed tag names from the affected notes.
+      await Promise.all(
+        affected.map((d) =>
+          updateDoc(d.ref, {
+            tags: (d.data().tags || []).filter((t) => keep.has(tagName(t))),
+          }),
+        ),
+      );
 
       onClose();
     } catch (err) {
@@ -157,7 +160,8 @@ export default function TagForm({ user, onClose }) {
                   />
                   {tagObj.name || tagObj} {/* ✅ fallback for old data */}
                   <button
-                    onClick={() => handleRemoveTag(tagObj.name || tagObj)}
+                    onClick={() => handleRemoveTag(tagName(tagObj))}
+                    aria-label={`Remove tag ${tagName(tagObj)}`}
                   >
                     ✕
                   </button>
@@ -194,8 +198,8 @@ export default function TagForm({ user, onClose }) {
 
           <button
             onClick={handleSave}
-            disabled={loading}
-            className="h-11 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold shadow-sm shadow-brand-600/30"
+            disabled={loading || !loaded}
+            className="h-11 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold shadow-sm shadow-brand-600/30 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? "Saving..." : "Save Tags"}
           </button>

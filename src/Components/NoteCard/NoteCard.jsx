@@ -1,25 +1,21 @@
 import { useState } from "react";
+import { tagStyle } from "../../utils/tags";
+import { noteBg } from "../../utils/noteColors";
 
-const TAG_COLORS = {
-  work:     { bg: "#EEF2FF", text: "#4F46E5", border: "#C7D2FE" },
-  design:   { bg: "#FDF4FF", text: "#9333EA", border: "#E9D5FF" },
-  personal: { bg: "#F0FDF4", text: "#16A34A", border: "#BBF7D0" },
-  dev:      { bg: "#FFF7ED", text: "#EA580C", border: "#FED7AA" },
-};
-
-function TagPill({ tag }) {
-  const c = TAG_COLORS[tag] || { bg: "#F3F4F6", text: "#374151", border: "#E5E7EB" };
+function TagPill({ tag, tagMap, dark }) {
+  const c = tagStyle(tagMap, tag, dark);
   return (
     <span
       style={{ backgroundColor: c.bg, color: c.text, borderColor: c.border }}
-      className="inline-flex items-center border rounded-full text-[11px] px-2.5 py-0.5 font-semibold"
+      className="inline-flex items-center gap-1.5 border rounded-full text-[11px] px-2.5 py-0.5 font-semibold"
     >
+      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: c.dot }} />
       {tag}
     </span>
   );
 }
 
-export default function NoteCard({ note, onDelete, onEdit, onFavorite, onArchive, listView, dark }) {
+export default function NoteCard({ note, onDelete, onEdit, onFavorite, onArchive, listView, dark, tagMap }) {
   const [hovered, setHovered] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -29,9 +25,7 @@ export default function NoteCard({ note, onDelete, onEdit, onFavorite, onArchive
     setTimeout(() => onDelete(note.id), 350);
   };
 
-  const cardStyle = dark
-    ? { backgroundColor: "#111827" }
-    : { backgroundColor: note.color || "#FFFFFF" };
+  const cardStyle = { backgroundColor: noteBg(note.color, dark) };
 
   const borderClass = dark ? "border-slate-800" : "border-slate-200/80";
 
@@ -97,14 +91,14 @@ export default function NoteCard({ note, onDelete, onEdit, onFavorite, onArchive
       >
         {/* Tags */}
         <div className="flex gap-1.5 flex-wrap">
-          {note.tags?.map((t) => <TagPill key={t} tag={t} />)}
+          {note.tags?.map((t) => <TagPill key={t} tag={t} tagMap={tagMap} dark={dark} />)}
         </div>
 
         <div className="flex items-center gap-3">
           {/* Date */}
           <span className={`text-xs font-medium whitespace-nowrap ${dark ? "text-slate-500" : "text-slate-500"}`}>
             {note.createdAt instanceof Date
-              ? note.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+              ? note.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
               : ""}
           </span>
 

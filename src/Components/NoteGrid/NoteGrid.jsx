@@ -2,7 +2,7 @@ import NoteCard from "../NoteCard/NoteCard";
 import {SkeletonCard, EmptyState} from "../UI/AppLoader";
 
 export default function NoteGrid({
-  notes, loading, viewMode, dark,
+  notes, loading, viewMode, dark, tagMap,
   hasMore, remaining, onLoadMore,
   onEdit, onDelete, onFavorite, onArchive,
   onAdd,
@@ -38,6 +38,7 @@ export default function NoteGrid({
             onArchive={onArchive}
             listView={viewMode === "list"}
             dark={dark}
+            tagMap={tagMap}
           />
         ))}
       </div>

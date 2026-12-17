@@ -334,6 +334,7 @@
 // }
 
 import { useState } from "react";
+import { tagStyle, tagName } from "../../utils/tags";
 
 // ❌ REMOVE STATIC
 // const ALL_TAGS = [...]
@@ -393,7 +394,7 @@ export default function Sidebar({
 
   // 🔥 NEW dynamic props
   ALL_TAGS = [],
-  TAG_COLORS = {},
+  TAG_COLORS: tagMap = {},
 }) {
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -490,18 +491,8 @@ export default function Sidebar({
               </div>
 
               {ALL_TAGS.map((tagObj) => {
-                // 🔥 HANDLE BOTH OLD + NEW FORMAT
-                const isString = typeof tagObj === "string";
-
-                const name = isString ? tagObj : tagObj.name;
-
-                const color = isString
-                  ? {
-                      bg: "#f3f4f6",
-                      text: "#374151",
-                      dot: "#9ca3af",
-                    }
-                  : tagObj.color;
+                const name = tagName(tagObj);
+                const color = tagStyle(tagMap, name, dark);
 
                 const isActive = activeTag === name;
 
@@ -515,13 +506,13 @@ export default function Sidebar({
         ${isActive ? "font-semibold" : dark ? "hover:bg-slate-800" : "hover:bg-slate-100"}
       `}
                     style={{
-                      backgroundColor: isActive ? color?.bg : undefined,
+                      backgroundColor: isActive ? color.bg : undefined,
                     }}
                   >
                     {/* 🔵 Dot */}
                     <span
                       className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: color?.dot }}
+                      style={{ backgroundColor: color.dot }}
                     />
 
                     {/* 🏷 Name */}
@@ -529,7 +520,7 @@ export default function Sidebar({
                       className="text-sm font-medium truncate"
                       style={{
                         color: isActive
-                          ? color?.text
+                          ? color.text
                           : dark
                             ? "#CBD5E1"
                             : "#475569",

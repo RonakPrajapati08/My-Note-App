@@ -225,25 +225,10 @@
 // }
 
 import { useState, useRef, useEffect } from "react";
-import { collection, getDocs, updateDoc } from "firebase/firestore";
+import { tagStyle } from "../../utils/tags";
+import { isMac } from "../../utils/noteColors";
 
 // const ALL_TAGS = ["work", "design", "personal", "dev"];
-
-const getTagColor = (tag) => {
-  let hash = 0;
-  for (let i = 0; i < tag.length; i++) {
-    hash = tag.charCodeAt(i) + ((hash << 5) - hash);
-  }
-
-  const hue = hash % 360;
-
-  return {
-    bg: `hsla(${hue}, 70%, 90%, 0.6)`, // 👈 soft glass bg
-    border: `hsla(${hue}, 60%, 70%, 0.4)`,
-    text: `hsl(${hue}, 40%, 30%)`,
-    dot: `hsl(${hue}, 60%, 40%)`,
-  };
-};
 
 const COLOR_NAMES = {
   "#EEF2FF": "Lavender",
@@ -263,6 +248,7 @@ export default function NoteModal({
   onClose,
   dark,
   ALL_TAGS = [],
+  tagMap = {},
 }) {
   const [title, setTitle] = useState(note?.title || "");
   const [text, setText] = useState(note?.text || "");
@@ -273,7 +259,8 @@ export default function NoteModal({
   const [tagOpen, setTagOpen] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
 
-  const [oldTags, setOldTags] = useState([]);
+  // Tag colours: one source (settings.tags), neutral if the tag is not in settings.
+  const getTagColor = (name) => tagStyle(tagMap, name, dark);
 
   const titleRef = useRef(null);
   const tagRef = useRef(null);
@@ -297,7 +284,14 @@ export default function NoteModal({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  const isDirty =
+    title !== (note?.title || "") ||
+    text !== (note?.text || "") ||
+    color !== (note?.color || noteColors[0]) ||
+    JSON.stringify(tags) !== JSON.stringify(note?.tags || []);
+
   const handleClose = () => {
+    if (isDirty && !window.confirm("You have unsaved changes. Discard them?")) return;
     setVisible(false);
     setTimeout(onClose, 200);
   };
@@ -335,7 +329,7 @@ export default function NoteModal({
       }
       handleClose();
     }
-    if (e.key === "Enter" && e.ctrlKey) handleSave();
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) handleSave();
   };
 
   // ── theme tokens ────────────────────────────────────────────────────────────
@@ -346,7 +340,6 @@ export default function NoteModal({
   const subText = dark ? "#9CA3AF" : "#6B7280";
   const dropBg = dark ? "#1E293B" : "#ffffff";
   const dropBorder = dark ? "#334155" : "#E5E7EB";
-  const rowHover = dark ? "#0F172A" : "#F8FAFF";
   const inputBorder = dark ? "#374151" : "#E5E7EB";
   const inputBg = dark ? "#1E293B" : "#F8FAFF";
 
@@ -883,7 +876,7 @@ export default function NoteModal({
                   border: `1px solid ${inputBorder}`,
                 }}
               >
-                ⌘
+                {isMac() ? "⌘" : "Ctrl"}
               </kbd>
               <span>+</span>
               <kbd

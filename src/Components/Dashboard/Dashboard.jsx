@@ -422,7 +422,8 @@
 //   );
 // }
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { buildTagMap } from "../../utils/tags";
 import {
   collection,
   addDoc,
@@ -478,7 +479,6 @@ export default function Dashboard({ user }) {
   const [tagModalOpen, setTagModalOpen] = useState(false);
 
   const [ALL_TAGS, setAllTags] = useState([]);
-  const [tagColors, setTagColors] = useState({});
 
   const [isMobile, setIsMobile] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -490,30 +490,8 @@ export default function Dashboard({ user }) {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
 
-  const generateTagColor = () => {
-    const hue = Math.floor(Math.random() * 360);
-    return {
-      bg: `hsl(${hue}, 70%, 92%)`,
-      text: `hsl(${hue}, 60%, 35%)`,
-      dot: `hsl(${hue}, 70%, 50%)`,
-    };
-  };
-
-  useEffect(() => {
-    if (!ALL_TAGS || ALL_TAGS.length === 0) return;
-
-    setTagColors((prev) => {
-      const updated = { ...prev };
-
-      ALL_TAGS.forEach((tag) => {
-        if (!updated[tag]) {
-          updated[tag] = generateTagColor();
-        }
-      });
-
-      return updated;
-    });
-  }, [ALL_TAGS]);
+  // Tag colours come only from settings/main.tags (single source of truth).
+  const tagColors = useMemo(() => buildTagMap(ALL_TAGS), [ALL_TAGS]);
 
   useEffect(() => {
     const check = () => {
@@ -566,8 +544,7 @@ export default function Dashboard({ user }) {
   useEffect(() => {
     if (!user) return;
 
-    setLoading(true);
-
+    // `loading` already starts as true, so no setState is needed here.
     const q = query(collection(db, "users", user.uid, "notes"));
 
     const unsubscribe = onSnapshot(
@@ -868,6 +845,7 @@ export default function Dashboard({ user }) {
               loading={loading}
               viewMode={viewMode}
               dark={dark}
+              tagMap={tagColors}
               hasMore={hasMore}
               remaining={filtered.length - paginated.length}
               onLoadMore={() => setPage((p) => p + 1)}
@@ -885,6 +863,7 @@ export default function Dashboard({ user }) {
             note={noteModal.note}
             noteColors={NOTE_COLORS}
             ALL_TAGS={ALL_TAGS}
+            tagMap={tagColors}
             onSave={handleSaveNote}
             onClose={() => setNoteModal(null)}
             dark={dark}
