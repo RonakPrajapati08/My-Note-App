@@ -25,6 +25,12 @@ export const noteBg = (color) => {
   return t ? `rgb(var(--note-${t}))` : "rgb(var(--surface))";
 };
 
+// Saturated accent for list-row colour strips (CSS variable, theme independent).
+export const noteStrip = (color) => {
+  const t = noteTint(color);
+  return t ? `rgb(var(--strip-${t}))` : "rgb(var(--border))";
+};
+
 export const isMac = () =>
   typeof navigator !== "undefined" &&
   /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");

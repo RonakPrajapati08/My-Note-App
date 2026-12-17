@@ -463,6 +463,8 @@ const NOTE_COLORS = [
 export default function Dashboard({ user }) {
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [dark, setDark] = useState(
     () => localStorage.getItem("nf-dark") === "true",
   );
@@ -483,7 +485,7 @@ export default function Dashboard({ user }) {
   const [isMobile, setIsMobile] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  const PER_PAGE = 9;
+  const PER_PAGE = 20;
 
   useEffect(() => {
     localStorage.setItem("nf-dark", dark);
@@ -567,16 +569,17 @@ export default function Dashboard({ user }) {
         });
         setNotes(fetched);
         setLoading(false); // ✅ always runs — empty or not
+        setLoadError(false);
       },
       (error) => {
         console.error("Firestore onSnapshot error:", error);
         setLoading(false); // ✅ stops loading even on error
-        toast.error("Could not load notes. Check your connection.");
+        setLoadError(true);
       },
     );
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, reloadKey]);
 
   useEffect(() => {
     if (!user) return;
@@ -596,6 +599,12 @@ export default function Dashboard({ user }) {
 
   // ─── CRUD ──────────────────────────────────────────────────────────────────
 
+  const retryLoad = () => {
+    setLoadError(false);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
+
   const handleSaveNote = async (data) => {
     try {
       if (noteModal?.note?.id) {
@@ -605,7 +614,7 @@ export default function Dashboard({ user }) {
           text: data.text,
           color: data.color,
           tags: data.tags,
-          favorite: noteModal.note.favorite ?? false,
+          favorite: data.favorite ?? noteModal.note.favorite ?? false,
         });
         toast.success("Note updated");
       } else {
@@ -614,7 +623,7 @@ export default function Dashboard({ user }) {
           text: data.text,
           color: data.color,
           tags: data.tags,
-          favorite: false,
+          favorite: data.favorite ?? false,
           archived: false,
           createdAt: serverTimestamp(),
         });
@@ -683,7 +692,7 @@ export default function Dashboard({ user }) {
 
   // ─── Filter + Sort in JS (no Firestore orderBy needed) ─────────────────────
 
-  const filtered = notes
+  const sorted = notes
     .filter((n) => {
       if (section === "favorites") return n.favorite && !n.archived;
       if (section === "archived") return n.archived;
@@ -701,6 +710,12 @@ export default function Dashboard({ user }) {
       if (sortBy === "date-asc") return a.createdAt - b.createdAt;
       return (a.title || "").localeCompare(b.title || "");
     });
+
+  // On All Notes, favourites come first (each note appears once); order inside each group follows the sort.
+  const filtered =
+    section === "all"
+      ? [...sorted.filter((n) => n.favorite), ...sorted.filter((n) => !n.favorite)]
+      : sorted;
 
   const paginated = filtered.slice(0, page * PER_PAGE);
   const hasMore = paginated.length < filtered.length;
@@ -806,6 +821,20 @@ export default function Dashboard({ user }) {
             <NoteGrid
               notes={paginated}
               loading={loading}
+              error={loadError}
+              onRetry={retryLoad}
+              section={section}
+              filtered={!!search || !!activeTag}
+              groupFavorites={section === "all"}
+              onShowAll={() => {
+                setSection("all");
+                setPage(1);
+              }}
+              onClearFilters={() => {
+                setSearch("");
+                setActiveTag(null);
+                setPage(1);
+              }}
               viewMode={viewMode}
               dark={dark}
               tagMap={tagColors}

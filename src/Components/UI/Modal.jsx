@@ -4,7 +4,11 @@ import { createPortal } from "react-dom";
 const FOCUSABLE =
   'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-const SIZES = { sm: "max-w-[440px]", md: "max-w-[560px]", lg: "max-w-[880px]" };
+const SIZES = { sm: "max-w-[440px] max-h-[90vh]", md: "max-w-[560px] max-h-[90vh]", lg: "max-w-[880px] max-h-[90vh]", full: "" };
+
+// Only the top-most modal reacts to Esc / Tab (supports a dialog opened from a dialog).
+let nextId = 1;
+const stack = [];
 
 /**
  * Accessible modal: focus moves in, Tab stays inside, Esc closes,
@@ -20,9 +24,11 @@ export default function Modal({
   size = "sm",
   role = "dialog",
   closeOnOverlay = true,
+  overlayPadding = "p-4",
   initialFocusRef,
   className = "",
   panelClassName = "",
+  panelStyle,
   children,
 }) {
   const panelRef = useRef(null);
@@ -34,6 +40,8 @@ export default function Modal({
   useEffect(() => {
     const opener = document.activeElement;
     const panel = panelRef.current;
+    const myId = nextId++;
+    stack.push(myId);
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -45,7 +53,10 @@ export default function Modal({
     (initialFocusRef?.current || focusables()[0] || panel).focus();
 
     const onKey = (e) => {
+      if (stack[stack.length - 1] !== myId) return;
       if (e.key === "Escape") {
+        // A popover/menu inside the dialog handles its own Esc first.
+        if (document.activeElement?.closest("[data-handles-escape]")) return;
         e.stopPropagation();
         onCloseRef.current?.();
         return;
@@ -74,6 +85,7 @@ export default function Modal({
 
     return () => {
       document.removeEventListener("keydown", onKey, true);
+      stack.splice(stack.indexOf(myId), 1);
       document.body.style.overflow = prevOverflow;
       if (opener && typeof opener.focus === "function" && document.contains(opener)) opener.focus();
     };
@@ -81,7 +93,7 @@ export default function Modal({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-overlay ${className}`}
+      className={`fixed inset-0 z-50 flex items-center justify-center ${overlayPadding} bg-black/50 animate-overlay ${className}`}
       onMouseDown={(e) => {
         if (closeOnOverlay && e.target === e.currentTarget) onClose?.();
       }}
@@ -94,7 +106,8 @@ export default function Modal({
         aria-describedby={describedBy}
         aria-label={ariaLabel}
         tabIndex={-1}
-        className={`animate-modal w-full ${SIZES[size] || ""} max-h-[90vh] flex flex-col rounded-modal border border-border bg-surface text-ink shadow-pop outline-none ${panelClassName}`}
+        style={panelStyle}
+        className={`animate-modal w-full ${SIZES[size] ?? ""} flex flex-col border border-border bg-surface text-ink shadow-pop outline-none ${size === "full" ? "" : "rounded-modal"} ${panelClassName}`}
       >
         {children}
       </div>

@@ -1,7 +1,7 @@
 import Icon from "../UI/Icon";
 import IconButton from "../UI/IconButton";
 import TagChip from "../UI/TagChip";
-import { noteBg } from "../../utils/noteColors";
+import { noteBg, noteStrip } from "../../utils/noteColors";
 import { formatNoteDate, plainPreview } from "../../utils/text";
 
 const MAX_CHIPS = 2;
@@ -57,7 +57,7 @@ export default function NoteCard({ note, onDelete, onEdit, onFavorite, onArchive
       type="button"
       onClick={() => onEdit(note)}
       className={`note-card__open text-left font-semibold text-ink ${
-        listView ? "truncate text-base" : "line-clamp-2 text-base leading-snug"
+        listView ? "block w-full truncate text-base" : "line-clamp-2 text-base leading-snug"
       }`}
     >
       {title || <span className="text-muted font-medium">Untitled</span>}
@@ -74,17 +74,23 @@ export default function NoteCard({ note, onDelete, onEdit, onFavorite, onArchive
     return (
       <article
         style={{ backgroundColor: noteBg(note.color) }}
-        className="note-card relative flex items-center gap-4 min-h-[72px] px-4 py-3 rounded-card border border-border shadow-rest"
+        className="note-card relative grid items-center gap-x-4 px-4 min-h-[72px] py-2 rounded-card border border-border shadow-rest grid-cols-[4px_minmax(0,1fr)_auto] md:grid-cols-[4px_minmax(0,1fr)_220px_96px_104px]"
       >
-        <div className="flex-1 min-w-0">
+        <span className="w-1 self-stretch my-1 rounded-full" style={{ backgroundColor: noteStrip(note.color) }} aria-hidden="true" />
+        <div className="min-w-0">
           {openButton}
           {previewEl}
+          {/* phones: tags and date stack under the title */}
+          <div className="md:hidden flex items-center gap-2 mt-1.5 min-w-0">
+            <Tags tags={note.tags} tagMap={tagMap} max={1} />
+            <span className="text-xs font-medium text-muted whitespace-nowrap ml-auto">{date}</span>
+          </div>
         </div>
-        <div className="hidden md:block w-[220px] shrink-0">
+        <div className="hidden md:block min-w-0">
           <Tags tags={note.tags} tagMap={tagMap} />
         </div>
-        <span className="hidden sm:block w-[96px] shrink-0 text-xs font-medium text-muted text-right">{date}</span>
-        {actions}
+        <span className="hidden md:block text-xs font-medium text-muted text-right whitespace-nowrap">{date}</span>
+        <div className="flex justify-end">{actions}</div>
       </article>
     );
   }
@@ -101,7 +107,7 @@ export default function NoteCard({ note, onDelete, onEdit, onFavorite, onArchive
         {previewEl}
       </div>
 
-      <div className="flex items-center justify-between gap-3 pt-3 shrink-0">
+      <div className="flex items-center justify-between gap-3 pt-3 min-h-[36px] shrink-0">
         <Tags tags={note.tags} tagMap={tagMap} max={date.includes(",") ? 1 : MAX_CHIPS} />
         <span className="text-xs font-medium text-muted whitespace-nowrap">{date}</span>
       </div>

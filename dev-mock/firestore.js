@@ -50,7 +50,14 @@ const colDocs = (path) =>
 const snapFor = (ref) => (ref.kind === "col" ? { docs: colDocs(ref.path) } : { data: () => store.get(ref.path), exists: () => store.has(ref.path) });
 const notify = () => listeners.forEach((l) => l());
 
-export const onSnapshot = (ref, cb) => {
+export const onSnapshot = (ref, cb, onError) => {
+  // ?fail=1 makes the FIRST notes load fail, so the error state and Retry can be reviewed.
+  // (React StrictMode runs the effect twice in dev, so the first two attempts fail; Retry is the 3rd.)
+  window.__noteLoads = (window.__noteLoads || 0) + (ref.path.endsWith("/notes") ? 1 : 0);
+  if (ref.path.endsWith("/notes") && new URLSearchParams(location.search).get("fail") === "1" && window.__noteLoads <= 2) {
+    setTimeout(() => onError?.(new Error("mock offline")), 400);
+    return () => {};
+  }
   const fire = () => cb(snapFor(ref));
   listeners.add(fire);
   setTimeout(fire, 400); // small delay so the skeleton state is visible

@@ -224,468 +224,168 @@
 //   );
 // }
 
-import { useState, useRef, useEffect } from "react";
-import { tagStyle } from "../../utils/tags";
-import { isMac } from "../../utils/noteColors";
+import { useRef, useState } from "react";
+import Modal from "../UI/Modal";
+import Button from "../UI/Button";
+import IconButton from "../UI/IconButton";
+import Icon from "../UI/Icon";
+import TagPicker from "../UI/TagPicker";
+import { isMac, noteBg, noteTint, NOTE_TINT_LABELS } from "../../utils/noteColors";
+import { tagName } from "../../utils/tags";
 
-// const ALL_TAGS = ["work", "design", "personal", "dev"];
+export default function NoteModal({ note, noteColors = [], onSave, onClose, ALL_TAGS = [], tagMap = {} }) {
+  const isNew = !note?.id;
 
-const COLOR_NAMES = {
-  "#EEF2FF": "Lavender",
-  "#F0FDF4": "Mint",
-  "#FFF7ED": "Peach",
-  "#FDF4FF": "Lilac",
-  "#FFFBEB": "Butter",
-  "#F0F9FF": "Sky",
-  "#FFF1F2": "Rose",
-  "#F0FDFA": "Teal",
-};
-
-export default function NoteModal({
-  note,
-  noteColors,
-  onSave,
-  onClose,
-  dark,
-  ALL_TAGS = [],
-  tagMap = {},
-}) {
   const [title, setTitle] = useState(note?.title || "");
   const [text, setText] = useState(note?.text || "");
   const [color, setColor] = useState(note?.color || noteColors[0]);
   const [tags, setTags] = useState(note?.tags || []);
+  const [favorite, setFavorite] = useState(!!note?.favorite);
+  const [mono, setMono] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [error, setError] = useState("");
-  const [visible, setVisible] = useState(false);
-  const [tagOpen, setTagOpen] = useState(false);
-  const [colorOpen, setColorOpen] = useState(false);
-
-  // Tag colours: one source (settings.tags), neutral if the tag is not in settings.
-  const getTagColor = (name) => tagStyle(tagMap, name, dark);
-
+  const [kb, setKb] = useState(false); // true while the user navigates with the keyboard
   const titleRef = useRef(null);
-  const tagRef = useRef(null);
-  const colorRef = useRef(null);
-  const textareaRef = useRef(null);
 
-  useEffect(() => {
-    setTimeout(() => setVisible(true), 10);
-    setTimeout(() => titleRef.current?.focus(), 120);
-  }, []);
-
-  // Close dropdowns when clicking outside
-  useEffect(() => {
-    const handler = (e) => {
-      if (tagRef.current && !tagRef.current.contains(e.target))
-        setTagOpen(false);
-      if (colorRef.current && !colorRef.current.contains(e.target))
-        setColorOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  const isDirty =
+  const dirty =
     title !== (note?.title || "") ||
     text !== (note?.text || "") ||
     color !== (note?.color || noteColors[0]) ||
+    favorite !== !!note?.favorite ||
     JSON.stringify(tags) !== JSON.stringify(note?.tags || []);
 
-  const handleClose = () => {
-    if (isDirty && !window.confirm("You have unsaved changes. Discard them?")) return;
-    setVisible(false);
-    setTimeout(onClose, 200);
-  };
+  const requestClose = () => (dirty ? setConfirmDiscard(true) : onClose());
 
-  const toggleTag = (tagName) =>
-    setTags((prev) =>
-      prev.includes(tagName)
-        ? prev.filter((x) => x !== tagName)
-        : [...prev, tagName],
-    );
-
-  const handleSave = () => {
+  const save = () => {
     if (!title.trim() && !text.trim()) {
       setError("Please add a title or some content.");
+      titleRef.current?.focus();
       return;
     }
-
-    onSave({
-      title: title.trim(),
-      text: text.trim(),
-      color,
-      tags,
-    });
+    if (!isNew && !dirty) return onClose();
+    onSave({ title: title.trim(), text: text.trim(), color, tags, favorite });
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Escape") {
-      if (tagOpen) {
-        setTagOpen(false);
-        return;
-      }
-      if (colorOpen) {
-        setColorOpen(false);
-        return;
-      }
-      handleClose();
+  const onKeyDown = (e) => {
+    if (e.key === "Tab") setKb(true);
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      save();
     }
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) handleSave();
   };
 
-  // ── theme tokens ────────────────────────────────────────────────────────────
-  const overlayBg = dark ? "rgba(0,0,0,0.75)" : "rgba(15,23,42,0.6)";
-  const modalBg = dark ? "#111827" : "#ffffff";
-  const borderColor = dark ? "#1F2937" : "#F1F5F9";
-  const textColor = dark ? "#F9FAFB" : "#0F172A";
-  const subText = dark ? "#9CA3AF" : "#6B7280";
-  const dropBg = dark ? "#1E293B" : "#ffffff";
-  const dropBorder = dark ? "#334155" : "#E5E7EB";
-  const inputBorder = dark ? "#374151" : "#E5E7EB";
-  const inputBg = dark ? "#1E293B" : "#F8FAFF";
-
-  // ── shared dropdown trigger style ───────────────────────────────────────────
-  const triggerCls = `w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium cursor-pointer transition-all duration-200 hover:border-indigo-400 focus:outline-none`;
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const ring = kb ? "focus:ring-2 focus:ring-primary-ink/50" : "";
+  const tagNames = ALL_TAGS.map(tagName).filter(Boolean);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6"
-      style={{
-        background: overlayBg,
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
-        opacity: visible ? 1 : 0,
-        transition: "opacity 0.25s ease",
-      }}
-      onClick={(e) => e.target === e.currentTarget && handleClose()}
-      onKeyDown={handleKeyDown}
-    >
-      <div
-        style={{
-          background: modalBg,
-          border: `1px solid ${borderColor}`,
-          transform: visible
-            ? "scale(1) translateY(0)"
-            : "scale(0.96) translateY(20px)",
-          transition:
-            "transform 0.3s cubic-bezier(0.34, 1.2, 0.64, 1), opacity 0.25s ease",
-          opacity: visible ? 1 : 0,
-          maxHeight: "90vh",
-          display: "flex",
-          flexDirection: "column",
-          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-        }}
-        className="w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden"
+    <>
+      <Modal
+        size="full"
+        ariaLabel={isNew ? "New note" : "Edit note"}
+        onClose={requestClose}
+        closeOnOverlay={false}
+        initialFocusRef={titleRef}
+        overlayPadding={focusMode ? "p-0" : "p-0 sm:p-6"}
+        panelStyle={{ backgroundColor: noteBg(color) }}
+        panelClassName={`overflow-hidden ${
+          focusMode ? "h-[100dvh] w-screen" : "h-[100dvh] w-full sm:h-[88vh] sm:w-[min(880px,92vw)] sm:rounded-modal"
+        }`}
       >
-        {/* ══ HEADER with Color Accent ═══════════════════════════════════════ */}
-        <div
-          style={{
-            backgroundColor: dark ? "#1E293B" : color,
-            transition: "background-color 0.3s ease",
-            flexShrink: 0,
-            borderBottom: `1px solid ${dark ? "#334155" : "rgba(0,0,0,0.05)"}`,
-          }}
-          className="px-8 pt-6 pb-5"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M12 5v14M5 12h14" stroke="white" />
-                </svg>
-              </div>
-              <span
-                className="text-[11px] font-bold uppercase tracking-wider"
-                style={{ color: dark ? "#94A3B8" : "rgba(0,0,0,0.5)" }}
-              >
-                {note?.id ? "EDIT NOTE" : "CREATE NEW NOTE"}
-              </span>
+        <div className="flex flex-col h-full min-h-0" onKeyDown={onKeyDown} onMouseDown={() => setKb(false)}>
+          {/* Header */}
+          <div className="h-14 shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6">
+            <span className="text-xs font-semibold text-muted">{isNew ? "New note" : "Edit note"}</span>
+            <div className="flex items-center gap-1">
+              <IconButton
+                icon="star"
+                filled={favorite}
+                pressed={favorite}
+                label={favorite ? "Remove from favorites" : "Add to favorites"}
+                onClick={() => setFavorite((f) => !f)}
+                className={favorite ? "!text-[#B45309] dark:!text-[#FBBF24]" : ""}
+              />
+              <IconButton
+                icon={focusMode ? "minimize" : "maximize"}
+                label={focusMode ? "Exit focus mode" : "Focus mode"}
+                pressed={focusMode}
+                onClick={() => setFocusMode((f) => !f)}
+                className="hidden sm:inline-flex"
+              />
+              <IconButton icon="close" label="Close editor" onClick={requestClose} />
             </div>
-            <button
-              onClick={handleClose}
-              className="p-2 rounded-lg text-slate-500 hover:text-slate-800 transition-all hover:bg-black/10 backdrop-blur-sm"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
           </div>
 
-          <input
-            ref={titleRef}
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              setError("");
-            }}
-            placeholder="Untitled Note"
-            style={{
-              background: "transparent",
-              color: dark ? "#F9FAFB" : "#0F172A",
-              fontFamily: "'Plus Jakarta Sans', sans-serif",
-              fontSize: "26px",
-              fontWeight: "700",
-              letterSpacing: "-0.4px",
-              lineHeight: "1.3",
-            }}
-            className="w-full outline-none placeholder-gray-400/60"
-          />
-        </div>
-
-        {/* ══ SCROLLABLE BODY ══════════════════════════════════════════════ */}
-        <div
-          style={{ background: modalBg, overflowY: "auto", flex: 1 }}
-          className="px-8 py-6 flex flex-col gap-5"
-        >
-          {/* Enhanced Textarea Section */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label
-                className="text-[11px] font-bold uppercase tracking-wider"
-                style={{ color: subText }}
-              >
-                Content
-              </label>
-              <span
-                className="text-[10px] font-mono"
-                style={{ color: subText }}
-              >
-                {text.length} chars · {text.split(/\s+/).filter(Boolean).length}{" "}
-                words
-              </span>
+          {/* Title */}
+          <div className="shrink-0 px-6 sm:px-10">
+            <div className="max-w-[760px] mx-auto">
+              <input
+                ref={titleRef}
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setError("");
+                }}
+                placeholder="Untitled note"
+                aria-label="Note title"
+                className={`w-full bg-transparent outline-none rounded-control text-display font-bold tracking-tight text-ink placeholder:text-muted/70 ${ring}`}
+              />
             </div>
-            <div
-              style={{
-                background: inputBg,
-                border: `1.5px solid ${inputBorder}`,
-                borderRadius: "16px",
-                overflow: "hidden",
-                transition: "border-color 0.2s ease",
-              }}
-              className="focus-within:border-indigo-400"
-            >
+          </div>
+
+          {/* Content: one scroll area that fills the panel */}
+          <div className="flex-1 min-h-0 px-6 sm:px-10 pt-3 pb-4">
+            <div className="max-w-[760px] mx-auto h-full">
               <textarea
-                ref={textareaRef}
                 value={text}
                 onChange={(e) => {
                   setText(e.target.value);
                   setError("");
                 }}
-                placeholder="Write your thoughts here..."
-                rows={13}
-                style={{
-                  background: "transparent",
-                  color: dark ? "#D1D5DB" : "#1F2937",
-                  fontFamily: "'Inter', system-ui, sans-serif",
-                  fontSize: "14px",
-                  lineHeight: "1.7",
-                  resize: "vertical",
-                  width: "100%",
-                  padding: "18px 20px",
-                  outline: "none",
-                }}
-                className="placeholder-gray-400"
+                placeholder="Start writing…"
+                aria-label="Note content"
+                spellCheck={!mono}
+                className={`w-full h-full resize-none bg-transparent outline-none rounded-control text-base leading-[1.7] text-ink placeholder:text-muted/70 whitespace-pre-wrap ${
+                  mono ? "font-mono text-sm leading-[1.6]" : ""
+                } ${ring}`}
               />
             </div>
           </div>
 
-          {/* Error Message */}
           {error && (
-            <div
-              className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-medium animate-shake"
-              style={{
-                background: dark ? "rgba(239,68,68,0.12)" : "#FEF2F2",
-                border: `1px solid ${dark ? "#7F1A1A" : "#FECACA"}`,
-                color: dark ? "#FCA5A5" : "#DC2626",
-              }}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+            <p role="alert" className="shrink-0 px-6 sm:px-10 pb-2 text-sm font-medium text-danger max-w-[800px] mx-auto w-full">
               {error}
-            </div>
+            </p>
           )}
 
-          {/* ── Two dropdowns side by side ──────────────────────────────── */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
-            {/* ── TAG DROPDOWN with Better UI ─────────────────────────────────── */}
-            <div ref={tagRef} className="relative">
-              <label
-                className="text-[11px] font-bold uppercase tracking-wider mb-2 block"
-                style={{ color: subText }}
-              >
-                Tags
-              </label>
+          {/* Footer: row 1 = tags (+ colour when creating), row 2 = info and actions */}
+          <div className="shrink-0 border-t border-border bg-surface/70 px-4 sm:px-6 py-3 space-y-3">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <TagPicker allTags={tagNames} selected={tags} onChange={setTags} tagMap={tagMap} />
+              </div>
 
-              {/* Trigger */}
-              <button
-                onClick={() => {
-                  setTagOpen((o) => !o);
-                  setColorOpen(false);
-                }}
-                className={triggerCls}
-                style={{
-                  background: inputBg,
-                  border: `1.5px solid ${tagOpen ? "#6366F1" : inputBorder}`,
-                  color: textColor,
-                  boxShadow: tagOpen
-                    ? "0 0 0 3px rgba(99,102,241,0.1)"
-                    : "none",
-                }}
-              >
-                <span className="flex items-center gap-2 flex-wrap min-w-0">
-                  {tags.length === 0 ? (
-                    <span style={{ color: subText }}>No tags selected</span>
-                  ) : (
-                    tags.map((t) => {
-                      const tagName = typeof t === "object" ? t.name : t;
-
-                      const c = getTagColor(tagName);
-
-                      return (
-                        <span
-                          key={tagName} // ✅ FIXED
-                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold backdrop-blur-md"
-                          style={{
-                            background: c.bg,
-                            border: `1px solid ${c.border}`,
-                            color: c.text,
-                          }}
-                        >
-                          <span
-                            className="w-1.5 h-1.5 rounded-full"
-                            style={{ backgroundColor: c.dot }}
-                          />
-                          {tagName} {/* ✅ FIXED */}
-                        </span>
-                      );
-                    })
-                  )}
-                </span>
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={{
-                    transform: tagOpen ? "rotate(180deg)" : "rotate(0deg)",
-                    transition: "transform 0.2s ease",
-                    flexShrink: 0,
-                  }}
-                >
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </button>
-
-              {/* Dropdown panel with better tag buttons */}
-              {tagOpen && (
-                <div
-                  style={{
-                    background: dropBg,
-                    border: `1px solid ${dropBorder}`,
-                    boxShadow: "0 20px 40px rgba(0,0,0,0.15)",
-                    borderRadius: "12px",
-                    marginTop: "8px",
-                    zIndex: 100,
-                    overflow: "hidden",
-                  }}
-                  className="absolute left-0 right-0"
-                >
-                  {ALL_TAGS.map((t, i) => {
-                    const tagName = typeof t === "object" ? t.name : t;
-
-                    const c = getTagColor(tagName);
-                    const isOn = tags.some(
-                      (tag) =>
-                        (typeof tag === "object" ? tag.name : tag) === tagName,
-                    );
-
+              {isNew && noteColors.length > 0 && (
+                <div role="radiogroup" aria-label="Note colour" className="flex flex-wrap justify-end items-center gap-1.5 max-w-[150px] sm:max-w-none shrink-0 pt-1">
+                  {noteColors.map((c) => {
+                    const on = c === color;
+                    const label = NOTE_TINT_LABELS[noteTint(c)] || "Colour";
                     return (
                       <button
-                        key={tagName} // ✅ FIXED
-                        onClick={() => toggleTag(tagName)}
-                        style={{
-                          width: "100%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          padding: "12px 16px",
-                          background: isOn
-                            ? dark
-                              ? "#1E293B"
-                              : "#F5F7FF"
-                            : "transparent",
-                          borderTop: i > 0 ? `1px solid ${dropBorder}` : "none",
-                          cursor: "pointer",
-                          transition: "all 0.15s",
-                          fontFamily: "'Inter', sans-serif",
-                        }}
-                        className="hover:bg-gray-50 dark:hover:bg-gray-800"
+                        key={c}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        aria-label={label}
+                        title={label}
+                        onClick={() => setColor(c)}
+                        style={{ backgroundColor: noteBg(c) }}
+                        className={`w-7 h-7 rounded-full grid place-items-center border transition-shadow ${
+                          on ? "border-primary-ink ring-2 ring-primary-ink/40" : "border-ink/25 hover:border-ink/50"
+                        }`}
                       >
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="w-7 h-7 rounded-lg flex items-center justify-center backdrop-blur-md"
-                            style={{
-                              background: c.bg,
-                              border: `1px solid ${c.border}`,
-                            }}
-                          >
-                            <span
-                              className="w-2 h-2 rounded-full"
-                              style={{
-                                backgroundColor: c.dot,
-                              }}
-                            />
-                          </div>
-                          <span
-                            className="text-sm font-semibold capitalize"
-                            style={{ color: textColor }}
-                          >
-                            {tagName}
-                          </span>
-                        </div>
-                        {isOn && (
-                          <svg
-                            width="18"
-                            height="18"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="#6366F1"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M5 13l4 4L19 7" />
-                          </svg>
-                        )}
+                        {on && <Icon name="check" size={14} className="text-primary-ink" />}
                       </button>
                     );
                   })}
@@ -693,263 +393,57 @@ export default function NoteModal({
               )}
             </div>
 
-            {/* ── COLOR DROPDOWN with Better UI ───────────────────────────────── */}
-            <div ref={colorRef} className="relative">
-              <label
-                className="text-[11px] font-bold uppercase tracking-wider mb-2 block"
-                style={{ color: subText }}
-              >
-                Card Color
-              </label>
-
-              {/* Trigger */}
-              <button
-                onClick={() => {
-                  setColorOpen((o) => !o);
-                  setTagOpen(false);
-                }}
-                className={triggerCls}
-                style={{
-                  background: inputBg,
-                  border: `1.5px solid ${colorOpen ? "#6366F1" : inputBorder}`,
-                  color: textColor,
-                  boxShadow: colorOpen
-                    ? "0 0 0 3px rgba(99,102,241,0.1)"
-                    : "none",
-                }}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-6 h-6 rounded-lg shadow-sm"
-                    style={{
-                      backgroundColor: color,
-                      border: `1px solid ${dark ? "#334155" : "#E2E8F0"}`,
-                    }}
-                  />
-                  <span
-                    className="text-sm font-semibold"
-                    style={{ color: textColor }}
-                  >
-                    {COLOR_NAMES[color] || "Custom"}
-                  </span>
-                </div>
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={{
-                    transform: colorOpen ? "rotate(180deg)" : "rotate(0deg)",
-                    transition: "transform 0.2s ease",
-                  }}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <span className="text-xs text-muted tabular-nums">
+                  {words} {words === 1 ? "word" : "words"} · {text.length} chars
+                </span>
+                <span className={`text-xs font-semibold ${dirty ? "text-primary-ink" : "text-muted"}`}>
+                  {dirty ? "Unsaved changes" : isNew ? "" : "No changes"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMono((m) => !m)}
+                  aria-pressed={mono}
+                  title="Monospace font for code and diagrams"
+                  className={`h-7 px-2.5 rounded-control text-xs font-semibold border transition-colors ${
+                    mono ? "border-primary-ink text-primary-ink bg-primary/10" : "border-border text-muted hover:text-ink"
+                  }`}
                 >
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </button>
+                  Mono
+                </button>
+              </div>
 
-              {/* Dropdown panel with color grid */}
-              {/* Dropdown panel with color grid */}
-              {colorOpen && (
-                <div
-                  style={{
-                    background: dropBg,
-                    border: `1px solid ${dropBorder}`,
-                    boxShadow: "0 20px 40px rgba(0,0,0,0.15)",
-                    borderRadius: "12px",
-                    marginTop: "8px",
-                    zIndex: 100,
-                    overflow: "hidden",
-                  }}
-                  className="absolute left-0 right-0"
-                >
-                  <div className="p-3 grid grid-cols-2 gap-2">
-                    {noteColors.map((clr) => {
-                      // 🔥 renamed from c → clr
-                      const isOn = color === clr;
-
-                      return (
-                        <button
-                          key={clr}
-                          onClick={() => {
-                            setColor(clr);
-                            setColorOpen(false);
-                          }}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "10px",
-                            padding: "10px 12px",
-                            background: isOn
-                              ? dark
-                                ? "#1E293B"
-                                : "#F5F7FF"
-                              : "transparent",
-                            borderRadius: "10px",
-                            cursor: "pointer",
-                            transition: "all 0.15s",
-                          }}
-                          className="hover:bg-gray-50 dark:hover:bg-gray-800"
-                        >
-                          <div
-                            className="w-8 h-8 rounded-lg shadow-sm"
-                            style={{
-                              backgroundColor: clr, // ✅ FIX
-                              border: `1px solid ${dark ? "#334155" : "#E2E8F0"}`,
-                            }}
-                          />
-                          <span
-                            className="text-sm font-medium flex-1 text-left"
-                            style={{ color: textColor }}
-                          >
-                            {COLOR_NAMES[clr] || clr}
-                          </span>
-
-                          {isOn && (
-                            <svg
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="#6366F1"
-                              strokeWidth="2.5"
-                            >
-                              <path d="M5 13l4 4L19 7" />
-                            </svg>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Tag preview section */}
-          {/* {tags.length > 0 && (
-            <div className="pt-2">
-              <div className="flex flex-wrap gap-2">
-                {tags.map(tag => {
-                  const colors = TAG_COLORS[tag];
-                  return (
-                    <span
-                      key={tag}
-                      style={{
-                        backgroundColor: colors.bg,
-                        color: colors.text,
-                        border: `1px solid ${colors.border}`,
-                      }}
-                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: TAG_DOT[tag] }} />
-                      {tag}
-                      <button
-                        onClick={() => toggleTag(tag)}
-                        className="ml-1 hover:opacity-70"
-                      >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </span>
-                  );
-                })}
+              <div className="flex items-center gap-3 ml-auto">
+                <span className="hidden md:inline text-xs text-muted">{isMac() ? "⌘" : "Ctrl"} + Enter to save</span>
+                <Button variant="secondary" onClick={requestClose}>Cancel</Button>
+                <Button icon="check" onClick={save}>{isNew ? "Create note" : "Save changes"}</Button>
               </div>
             </div>
-          )} */}
-
-          {/* Keyboard hints */}
-          <div className="flex items-center gap-4 pt-3 pb-1">
-            <p
-              className="text-[11px] flex items-center gap-2"
-              style={{ color: subText }}
-            >
-              <kbd
-                className="px-2 py-0.5 rounded-md text-[10px] font-mono"
-                style={{
-                  background: dark ? "#1E293B" : "#F1F5F9",
-                  color: subText,
-                  border: `1px solid ${inputBorder}`,
-                }}
-              >
-                {isMac() ? "⌘" : "Ctrl"}
-              </kbd>
-              <span>+</span>
-              <kbd
-                className="px-2 py-0.5 rounded-md text-[10px] font-mono"
-                style={{
-                  background: dark ? "#1E293B" : "#F1F5F9",
-                  color: subText,
-                  border: `1px solid ${inputBorder}`,
-                }}
-              >
-                ↵
-              </kbd>
-              <span>Save</span>
-            </p>
-            <p
-              className="text-[11px] flex items-center gap-2"
-              style={{ color: subText }}
-            >
-              <kbd
-                className="px-2 py-0.5 rounded-md text-[10px] font-mono"
-                style={{
-                  background: dark ? "#1E293B" : "#F1F5F9",
-                  color: subText,
-                  border: `1px solid ${inputBorder}`,
-                }}
-              >
-                ⎋
-              </kbd>
-              <span>Close</span>
-            </p>
           </div>
         </div>
+      </Modal>
 
-        {/* ══ STICKY FOOTER with Better Buttons ═══════════════════════════════ */}
-        <div
-          style={{
-            borderTop: `1px solid ${dark ? "#1F2937" : "#F1F5F9"}`,
-            background: dark ? "#0F172A" : "#FAFBFF",
-            flexShrink: 0,
-          }}
-          className="px-8 py-5 flex justify-end gap-3"
+      {confirmDiscard && (
+        <Modal
+          size="sm"
+          role="alertdialog"
+          labelledBy="discard-title"
+          describedBy="discard-desc"
+          onClose={() => setConfirmDiscard(false)}
         >
-          <button
-            onClick={handleClose}
-            className="px-5 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
-            style={{
-              color: dark ? "#9CA3AF" : "#6B7280",
-              background: dark ? "#1F2937" : "#F3F4F6",
-              border: `1px solid ${dark ? "#374151" : "#E5E7EB"}`,
-            }}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            className="px-7 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2 shadow-lg shadow-indigo-500/25"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 13l4 4L19 7" />
-            </svg>
-            {note?.id ? "Save Changes" : "Create Note"}
-          </button>
-        </div>
-      </div>
-    </div>
+          <div className="p-6">
+            <h3 id="discard-title" className="text-xl font-semibold">Discard your changes?</h3>
+            <p id="discard-desc" className="text-sm text-muted mt-1.5">
+              You have unsaved changes. If you leave now they will be lost.
+            </p>
+          </div>
+          <div className="px-6 pb-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+            <Button variant="danger" onClick={onClose}>Discard changes</Button>
+            <Button variant="secondary" onClick={() => setConfirmDiscard(false)}>Keep editing</Button>
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }

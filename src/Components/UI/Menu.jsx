@@ -50,7 +50,7 @@ export default function Menu({ trigger, align = "right", placement = "bottom", d
 
   return (
     <MenuContext.Provider value={{ close }}>
-      <div ref={wrapRef} className={`relative inline-block ${className}`}>
+      <div ref={wrapRef} data-handles-escape={open || undefined} className={`relative inline-block ${className}`}>
         {trigger({
           ref: triggerRef,
           onClick: () => setOpen((o) => !o),

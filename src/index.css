@@ -28,6 +28,9 @@
     --note-pink: 253 242 248;
     --note-purple: 245 243 255;
 
+    --strip-blue: 59 130 246; --strip-teal: 20 184 166; --strip-green: 34 197 94; --strip-yellow: 234 179 8;
+    --strip-orange: 249 115 22; --strip-red: 239 68 68; --strip-pink: 236 72 153; --strip-purple: 139 92 246;
+
     --radius-control: 10px;
     --radius-card: 14px;
     --radius-modal: 18px;
