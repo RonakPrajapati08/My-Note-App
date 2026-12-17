@@ -438,7 +438,7 @@ import {
 import { db } from "../../firebase";
 import { signOut } from "firebase/auth";
 import { auth } from "../../firebase";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import confetti from "canvas-confetti";
 
 import Sidebar from "../Sidebar/Sidebar";
@@ -709,24 +709,8 @@ export default function Dashboard({ user }) {
 
   return (
     <>
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          style: {
-            borderRadius: "12px",
-            padding: "12px 16px",
-            background: dark ? "#1E293B" : "#fff",
-            color: dark ? "#F1F5F9" : "#0F172A",
-            boxShadow: "0 10px 30px -8px rgba(15,23,42,0.25)",
-            border: dark ? "1px solid #334155" : "1px solid #E2E8F0",
-            fontFamily: "'Plus Jakarta Sans', sans-serif",
-            fontWeight: 500,
-            fontSize: "14px",
-          },
-        }}
-      />
 
-      <div className={`min-h-screen ${dark ? "bg-canvas-dark" : "bg-canvas"}`}>
+      <div className="min-h-screen bg-bg">
         <Sidebar
           section={section}
           onSection={(s) => {

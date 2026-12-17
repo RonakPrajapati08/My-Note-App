@@ -1,17 +1,30 @@
-// Light note colours (stored on notes) -> dark-theme equivalents.
-const DARK = {
-  "#EEF2FF": "#1E2347", // Lavender
-  "#F0FDF4": "#14301F", // Mint
-  "#FFF7ED": "#3A2412", // Peach
-  "#FDF4FF": "#341A3D", // Lilac
-  "#FFFBEB": "#35290E", // Butter
-  "#F0F9FF": "#12293A", // Sky
-  "#FFF1F2": "#3A1A22", // Rose
-  "#F0FDFA": "#11302E", // Teal
+// Notes store one of 8 legacy hex "colour keys". Each maps to the closest
+// design-system tint; the actual light/dark values live in CSS variables
+// (--note-<tint>) so components never hardcode colours.
+const KEY_TO_TINT = {
+  "#EEF2FF": "purple", // Lavender
+  "#F0FDF4": "green",  // Mint
+  "#FFF7ED": "orange", // Peach
+  "#FDF4FF": "pink",   // Lilac
+  "#FFFBEB": "yellow", // Butter
+  "#F0F9FF": "blue",   // Sky
+  "#FFF1F2": "red",    // Rose
+  "#F0FDFA": "teal",   // Teal
 };
 
-export const noteBg = (color, dark) =>
-  dark ? DARK[(color || "").toUpperCase()] || "#111827" : color || "#FFFFFF";
+export const NOTE_TINT_LABELS = {
+  blue: "Blue", teal: "Teal", green: "Green", yellow: "Yellow",
+  orange: "Orange", red: "Red", pink: "Pink", purple: "Purple",
+};
+
+export const noteTint = (color) => KEY_TO_TINT[(color || "").toUpperCase()] || null;
+
+// CSS colour for a note background. Unknown / missing colour -> plain surface.
+export const noteBg = (color) => {
+  const t = noteTint(color);
+  return t ? `rgb(var(--note-${t}))` : "rgb(var(--surface))";
+};
 
 export const isMac = () =>
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");

@@ -1,155 +1,110 @@
-import { useState } from "react";
-import { tagStyle } from "../../utils/tags";
+import Icon from "../UI/Icon";
+import IconButton from "../UI/IconButton";
+import TagChip from "../UI/TagChip";
 import { noteBg } from "../../utils/noteColors";
+import { formatNoteDate, plainPreview } from "../../utils/text";
 
-function TagPill({ tag, tagMap, dark }) {
-  const c = tagStyle(tagMap, tag, dark);
+const MAX_CHIPS = 2;
+
+// `max` is lowered to 1 when the date is long ("Jun 14, 2025") so chips are not squeezed.
+function Tags({ tags = [], tagMap, max = MAX_CHIPS }) {
+  const shown = tags.slice(0, max);
+  const extra = tags.length - shown.length;
   return (
-    <span
-      style={{ backgroundColor: c.bg, color: c.text, borderColor: c.border }}
-      className="inline-flex items-center gap-1.5 border rounded-full text-[11px] px-2.5 py-0.5 font-semibold"
-    >
-      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: c.dot }} />
-      {tag}
-    </span>
+    <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+      {shown.map((t) => (
+        <TagChip key={t} name={t} tagMap={tagMap} className="min-w-0 max-w-[104px]" />
+      ))}
+      {extra > 0 && (
+        <span className="text-xs font-semibold text-muted shrink-0" title={tags.slice(max).join(", ")}>
+          +{extra}
+        </span>
+      )}
+    </div>
   );
 }
 
-export default function NoteCard({ note, onDelete, onEdit, onFavorite, onArchive, listView, dark, tagMap }) {
-  const [hovered, setHovered] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+export default function NoteCard({ note, onDelete, onEdit, onFavorite, onArchive, listView, tagMap }) {
+  const title = note.title?.trim();
+  const preview = plainPreview(note.text);
+  const date = formatNoteDate(note.createdAt);
 
-  const handleDelete = (e) => {
-    e.stopPropagation();
-    setDeleting(true);
-    setTimeout(() => onDelete(note.id), 350);
-  };
+  const actions = (
+    <div className="relative z-10 flex items-center gap-0.5 shrink-0">
+      <div className="card-action flex items-center gap-0.5">
+        <IconButton
+          size="sm"
+          icon="archive"
+          label={note.archived ? "Unarchive note" : "Archive note"}
+          onClick={() => onArchive(note.id, note.archived)}
+        />
+        <IconButton size="sm" variant="danger" icon="trash" label="Delete note" onClick={() => onDelete(note.id)} />
+      </div>
+      <IconButton
+        size="sm"
+        icon="star"
+        filled={!!note.favorite}
+        pressed={!!note.favorite}
+        label={note.favorite ? "Remove from favorites" : "Add to favorites"}
+        onClick={() => onFavorite(note.id, note.favorite)}
+        className={note.favorite ? "!text-[#B45309] dark:!text-[#FBBF24]" : "card-action"}
+      />
+    </div>
+  );
 
-  const cardStyle = { backgroundColor: noteBg(note.color, dark) };
+  const openButton = (
+    <button
+      type="button"
+      onClick={() => onEdit(note)}
+      className={`note-card__open text-left font-semibold text-ink ${
+        listView ? "truncate text-base" : "line-clamp-2 text-base leading-snug"
+      }`}
+    >
+      {title || <span className="text-muted font-medium">Untitled</span>}
+    </button>
+  );
 
-  const borderClass = dark ? "border-slate-800" : "border-slate-200/80";
+  const previewEl = preview ? (
+    <p className={`text-sm leading-[1.6] text-muted ${listView ? "truncate" : "line-clamp-4"}`}>{preview}</p>
+  ) : (
+    <p className="text-sm text-muted/80">No content yet</p>
+  );
+
+  if (listView) {
+    return (
+      <article
+        style={{ backgroundColor: noteBg(note.color) }}
+        className="note-card relative flex items-center gap-4 min-h-[72px] px-4 py-3 rounded-card border border-border shadow-rest"
+      >
+        <div className="flex-1 min-w-0">
+          {openButton}
+          {previewEl}
+        </div>
+        <div className="hidden md:block w-[220px] shrink-0">
+          <Tags tags={note.tags} tagMap={tagMap} />
+        </div>
+        <span className="hidden sm:block w-[96px] shrink-0 text-xs font-medium text-muted text-right">{date}</span>
+        {actions}
+      </article>
+    );
+  }
 
   return (
-    <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        ...cardStyle,
-        transition: "transform .2s ease, box-shadow .2s ease, opacity .25s ease",
-        transform: deleting ? "scale(0.9)" : hovered ? "translateY(-3px)" : "translateY(0)",
-        opacity: deleting ? 0 : 1,
-        boxShadow: hovered
-          ? "0 14px 32px -10px rgba(37,99,235,0.22), 0 4px 10px rgba(15,23,42,0.06)"
-          : "0 1px 2px rgba(15,23,42,0.04), 0 1px 3px rgba(15,23,42,0.06)",
-      }}
-      className={`relative rounded-2xl border ${borderClass} cursor-pointer select-none
-        ${listView ? "flex items-start gap-4 p-4" : "flex flex-col p-5 min-h-[176px]"}`}
-      onClick={() => onEdit(note)}
+    <article
+      style={{ backgroundColor: noteBg(note.color) }}
+      className="note-card relative flex flex-col h-[220px] p-5 rounded-card border border-border shadow-rest"
     >
-      {/* Favorite Star */}
-      <button
-        onClick={(e) => { e.stopPropagation(); onFavorite(note.id, note.favorite); }}
-        style={{
-          opacity: hovered || note.favorite ? 1 : 0,
-          transition: "opacity 0.2s",
-        }}
-        aria-label={note.favorite ? "Remove from favorites" : "Add to favorites"}
-        className={`absolute top-3 right-3 p-1.5 rounded-lg transition-colors focus-visible:opacity-100
-          ${note.favorite
-            ? "text-amber-500"
-            : "text-slate-400 hover:text-amber-500"}`}
-        title={note.favorite ? "Remove from favorites" : "Add to favorites"}
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24"
-          fill={note.favorite ? "currentColor" : "none"}
-          stroke="currentColor" strokeWidth="2"
-          strokeLinecap="round" strokeLinejoin="round"
-        >
-          <path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-        </svg>
-      </button>
+      <div className="absolute top-2.5 right-2.5 z-10">{actions}</div>
 
-      {/* Content */}
-      <div className={listView ? "flex-1 min-w-0" : "flex-1"}>
-        <h3 className={`font-bold tracking-tight truncate pr-8 ${dark ? "text-white" : "text-slate-900"} ${listView ? "text-base" : "text-[17px] mb-1.5"}`}>
-          {note.title || (
-            <span className={`font-medium ${dark ? "text-slate-500" : "text-slate-500"}`}>
-              Untitled
-            </span>
-          )}
-        </h3>
-        <p className={`text-sm leading-6 ${dark ? "text-slate-400" : "text-slate-600"} ${listView ? "line-clamp-1" : "line-clamp-3 mb-4"}`}>
-          {note.text || "No content yet..."}
-        </p>
+      <div className="flex-1 min-h-0 overflow-hidden pr-7">
+        <div className="mb-1.5">{openButton}</div>
+        {previewEl}
       </div>
 
-      {/* Footer */}
-      <div className={`flex items-center justify-between
-        ${listView
-          ? "mt-0 ml-4 shrink-0 flex-col items-end gap-2"
-          : `mt-auto pt-3 border-t ${dark ? "border-white/5" : "border-slate-900/[0.06]"}`}`}
-      >
-        {/* Tags */}
-        <div className="flex gap-1.5 flex-wrap">
-          {note.tags?.map((t) => <TagPill key={t} tag={t} tagMap={tagMap} dark={dark} />)}
-        </div>
-
-        <div className="flex items-center gap-3">
-          {/* Date */}
-          <span className={`text-xs font-medium whitespace-nowrap ${dark ? "text-slate-500" : "text-slate-500"}`}>
-            {note.createdAt instanceof Date
-              ? note.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-              : ""}
-          </span>
-
-          {/* Action Icons - appear on hover */}
-          <div
-            className="flex gap-1 transition-opacity"
-            style={{ opacity: hovered ? 1 : 0 }}
-            onFocusCapture={() => setHovered(true)}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Archive */}
-            <button
-              onClick={() => onArchive(note.id, note.archived)}
-              className={`p-2 rounded-lg transition-all text-slate-500
-                ${dark ? "hover:text-purple-400 hover:bg-purple-900/30" : "hover:text-brand-600 hover:bg-brand-50"}`}
-              title={note.archived ? "Unarchive" : "Archive"}
-              aria-label={note.archived ? "Unarchive note" : "Archive note"}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 4a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 20V4z" />
-              </svg>
-            </button>
-
-            {/* Edit */}
-            <button
-              onClick={() => onEdit(note)}
-              className={`p-2 rounded-lg transition-all text-slate-500
-                ${dark ? "hover:text-indigo-400 hover:bg-indigo-900/30" : "hover:text-brand-600 hover:bg-brand-50"}`}
-              title="Edit note"
-              aria-label="Edit note"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-            </button>
-
-            {/* Delete */}
-            <button
-              onClick={handleDelete}
-              className={`p-2 rounded-lg transition-all text-slate-500
-                ${dark ? "hover:text-red-400 hover:bg-red-900/30" : "hover:text-red-600 hover:bg-red-50"}`}
-              title="Delete note"
-              aria-label="Delete note"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
-          </div>
-        </div>
+      <div className="flex items-center justify-between gap-3 pt-3 shrink-0">
+        <Tags tags={note.tags} tagMap={tagMap} max={date.includes(",") ? 1 : MAX_CHIPS} />
+        <span className="text-xs font-medium text-muted whitespace-nowrap">{date}</span>
       </div>
-    </div>
+    </article>
   );
 }
