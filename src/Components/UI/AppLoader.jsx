@@ -1,68 +1,93 @@
-// ─── AppLoader ────────────────────────────────────────────────────────────────
+import Icon from "./Icon";
+import Button from "./Button";
+
+// ─── AppLoader (full-screen, while auth is being determined) ──────────────────
 export function AppLoader() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 to-violet-100">
-      <div className="bg-white/80 backdrop-blur-lg p-10 rounded-3xl shadow-2xl flex flex-col items-center gap-5">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
+    <div className="min-h-screen grid place-items-center bg-bg" role="status" aria-live="polite">
+      <div className="flex flex-col items-center gap-4">
+        <div className="relative">
+          <div className="w-14 h-14 rounded-modal bg-primary grid place-items-center text-white shadow-hover">
+            <Icon name="note" size={26} />
+          </div>
+          <span className="absolute -inset-2 rounded-[22px] border-2 border-primary/25 border-t-primary animate-spin" />
         </div>
-        <div className="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"
-          style={{ borderWidth: "3px" }} />
         <div className="text-center">
-          <h2 className="text-lg font-black text-gray-800 tracking-tight">Noteflow</h2>
-          <p className="text-sm text-gray-500 mt-1">Loading your notes...</p>
+          <h2 className="text-xl font-bold tracking-tight">Noteflow</h2>
+          <p className="text-sm text-muted mt-0.5">Loading your workspace…</p>
         </div>
       </div>
     </div>
   );
 }
 
-// ─── SkeletonCard ─────────────────────────────────────────────────────────────
-export function SkeletonCard({ dark }) {
-  const bg = dark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100";
-  const line = dark ? "bg-gray-700" : "bg-gray-200";
+// ─── Skeletons ────────────────────────────────────────────────────────────────
+const bar = "bg-border/70 rounded-full";
 
+export function SkeletonCard() {
   return (
-    <div className={`${bg} border rounded-2xl p-5 animate-pulse`}>
-      <div className={`h-4 ${line} rounded-full w-3/4 mb-3`} />
-      <div className={`h-3 ${line} rounded-full w-full mb-2`} />
-      <div className={`h-3 ${line} rounded-full w-5/6 mb-5`} />
-      <div className="flex gap-2">
-        <div className={`h-5 w-14 ${line} rounded-full`} />
-        <div className={`h-5 w-14 ${line} rounded-full`} />
+    <div className="h-[220px] p-5 rounded-card border border-border bg-surface animate-pulse" aria-hidden="true">
+      <div className={`h-4 w-3/4 mb-4 ${bar}`} />
+      <div className={`h-3 w-full mb-2.5 ${bar}`} />
+      <div className={`h-3 w-5/6 mb-2.5 ${bar}`} />
+      <div className={`h-3 w-2/3 ${bar}`} />
+      <div className="flex gap-2 mt-[52px]">
+        <div className={`h-6 w-16 ${bar}`} />
+        <div className={`h-6 w-16 ${bar}`} />
       </div>
     </div>
   );
 }
 
-// ─── EmptyState ───────────────────────────────────────────────────────────────
-export function EmptyState({ onAdd }) {
+export function SkeletonRow() {
   return (
-    <div className="flex flex-col items-center justify-center py-24 px-4 text-center">
-      <div className="w-20 h-20 rounded-3xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center mb-6 shadow-inner">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" className="stroke-indigo-600 dark:stroke-indigo-300" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
+    <div className="h-[72px] px-4 rounded-card border border-border bg-surface flex items-center gap-4 animate-pulse" aria-hidden="true">
+      <div className={`w-1 h-10 ${bar}`} />
+      <div className="flex-1">
+        <div className={`h-4 w-1/3 mb-2.5 ${bar}`} />
+        <div className={`h-3 w-2/3 ${bar}`} />
       </div>
-      <h3 className="text-xl font-bold text-gray-800 dark:text-white mb-2">
-        No notes here yet
-      </h3>
-      <p className="text-gray-500 dark:text-gray-400 text-sm max-w-xs leading-relaxed mb-8">
-        Capture ideas, tasks, and everything in between. Your workspace is ready.
-      </p>
-      <button
-        onClick={onAdd}
-        className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-all shadow-lg shadow-indigo-200 dark:shadow-indigo-900/40 hover:scale-[1.02] active:scale-[0.98]"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 4v16m8-8H4" />
-        </svg>
-        Create your first note
-      </button>
+      <div className={`hidden md:block h-6 w-32 ${bar}`} />
+      <div className={`hidden md:block h-3 w-16 ${bar}`} />
     </div>
-    
+  );
+}
+
+// ─── Empty states (one clear action each) ─────────────────────────────────────
+const EMPTY = {
+  all: { icon: "note", title: "No notes yet", body: "Capture ideas, tasks and everything in between. Your first note takes a few seconds.", action: "Create your first note" },
+  favorites: { icon: "star", title: "No favorites yet", body: "Star a note and it will be pinned here for quick access.", action: "Show all notes" },
+  archived: { icon: "archive", title: "Nothing archived", body: "Archived notes are kept out of the way here. You can bring them back any time.", action: "Show all notes" },
+  filtered: { icon: "search", title: "No matching notes", body: "Nothing matches your search or tag filter. Try different words or clear the filters.", action: "Clear search and filters" },
+};
+
+export function EmptyState({ variant = "all", onAction }) {
+  const c = EMPTY[variant] || EMPTY.all;
+  return (
+    <div className="flex flex-col items-center text-center py-20 px-6 rounded-modal border border-dashed border-border bg-surface/60">
+      <div className="w-14 h-14 rounded-card bg-primary/10 text-primary-ink grid place-items-center mb-5">
+        <Icon name={c.icon} size={26} />
+      </div>
+      <h2 className="text-xl font-semibold">{c.title}</h2>
+      <p className="text-sm text-muted max-w-sm mt-1.5 mb-6">{c.body}</p>
+      <Button icon={variant === "all" ? "plus" : undefined} onClick={onAction}>{c.action}</Button>
+    </div>
+  );
+}
+
+// ─── Error state with Retry ───────────────────────────────────────────────────
+export function ErrorState({ onRetry }) {
+  return (
+    <div role="alert" className="flex flex-col items-center text-center py-20 px-6 rounded-modal border border-danger/30 bg-danger/5">
+      <div className="w-14 h-14 rounded-card bg-danger/10 text-danger grid place-items-center mb-5">
+        <Icon name="alert" size={26} />
+      </div>
+      <h2 className="text-xl font-semibold">Couldn’t load your notes</h2>
+      <p className="text-sm text-muted max-w-sm mt-1.5 mb-6">
+        Check your internet connection and try again. Your notes are safe.
+      </p>
+      <Button variant="secondary" onClick={onRetry}>Retry</Button>
+    </div>
   );
 }
 

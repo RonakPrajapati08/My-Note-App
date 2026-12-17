@@ -2,132 +2,176 @@
 @tailwind components;
 @tailwind utilities;
 
-@keyframes scaleIn {
-  0% {
-    opacity: 0;
-    transform: scale(0.5);
+/* ─── Design tokens ─────────────────────────────────────────────────────────
+   Space-separated RGB channels so Tailwind can add opacity: rgb(var(--x) / .5)
+   Light = :root, dark = .dark on <html> (toggled by Dashboard). */
+@layer base {
+  :root {
+    --bg: 247 248 250;
+    --surface: 255 255 255;
+    --border: 229 231 235;
+    --text: 17 24 39;
+    --muted: 84 93 110;
+    --primary: 37 99 235;        /* button fill (white label) */
+    --primary-hover: 29 78 216;
+    --primary-ink: 37 99 235;    /* text / icon colour */
+    --danger: 200 30 30;         /* danger text */
+    --danger-solid: 200 30 30;   /* danger button fill (white label) */
+    --success: 21 128 61;
+
+    --note-blue: 238 244 255;
+    --note-teal: 236 253 249;
+    --note-green: 240 253 244;
+    --note-yellow: 254 252 232;
+    --note-orange: 255 247 237;
+    --note-red: 254 242 242;
+    --note-pink: 253 242 248;
+    --note-purple: 245 243 255;
+
+    --strip-blue: 59 130 246; --strip-teal: 20 184 166; --strip-green: 34 197 94; --strip-yellow: 234 179 8;
+    --strip-orange: 249 115 22; --strip-red: 239 68 68; --strip-pink: 236 72 153; --strip-purple: 139 92 246;
+
+    --radius-control: 10px;
+    --radius-card: 14px;
+    --radius-modal: 18px;
+
+    --shadow-rest: 0 1px 2px rgb(17 24 39 / 0.05), 0 1px 3px rgb(17 24 39 / 0.06);
+    --shadow-hover: 0 8px 24px -6px rgb(17 24 39 / 0.14), 0 2px 6px rgb(17 24 39 / 0.06);
+    --shadow-pop: 0 20px 48px -12px rgb(17 24 39 / 0.28);
   }
-  100% {
-    opacity: 1;
-    transform: scale(1);
+
+  .dark {
+    --bg: 11 16 32;
+    --surface: 19 26 43;
+    --border: 38 48 71;
+    --text: 241 245 249;
+    --muted: 167 178 198;
+    --primary: 37 99 235;
+    --primary-hover: 59 118 240;
+    --primary-ink: 138 174 255;
+    --danger: 248 113 113;
+    --danger-solid: 200 30 30;
+    --success: 74 222 128;
+
+    --note-blue: 23 37 68;
+    --note-teal: 16 48 47;
+    --note-green: 20 45 32;
+    --note-yellow: 49 42 18;
+    --note-orange: 53 33 15;
+    --note-red: 53 26 30;
+    --note-pink: 52 26 44;
+    --note-purple: 37 31 66;
+
+    --shadow-rest: none;
+    --shadow-hover: 0 8px 24px -8px rgb(0 0 0 / 0.55);
+    --shadow-pop: 0 24px 56px -12px rgb(0 0 0 / 0.7);
   }
+
+  html, body, #root {
+    height: 100%;
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  }
+  body {
+    background: rgb(var(--bg));
+    color: rgb(var(--text));
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--primary-ink));
+    outline-offset: 2px;
+  }
+  button:not(:disabled), [role="button"], select, summary { cursor: pointer; }
 }
-/* .custom-scroll::-webkit-scrollbar {
-  width: 6px;
-} */
 
-/* .custom-scroll::-webkit-scrollbar-thumb {
-  background: #0000001f;
-  border-radius: 8px;
-}
-
-.custom-scroll::-webkit-scrollbar-track {
-  background: transparent;
-} */
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(100%);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.animate-slideIn {
-  animation: slideIn 0.4s ease-out forwards;
-}
-
-/* @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-} */
-
-.animate-fadeIn {
-  animation: fadeIn 0.2s ease-out forwards;
-}
-
-/* ─── Reset & Base ──────────────────────────────────────────────────────────── */
+/* ─── Reset (kept from the previous stylesheet) ─────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-:root {
-  /* font-family: 'Sora', -apple-system, BlinkMacSystemFont, sans-serif; */
-  font-family: 'Space Grotesk', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+::selection { background: rgb(var(--primary) / 0.2); color: inherit; }
 
-html, body, #root {
-  height: 100%;
-  font-family: 'Space Grotesk', sans-serif;
-}
+/* ─── Scrollbar ─────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgb(var(--border)); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--muted) / 0.5); }
 
-/* ─── Scrollbar ─────────────────────────────────────────────────────────────── */
-::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #E5E7EB;
-  border-radius: 99px;
-}
-.dark ::-webkit-scrollbar-thumb {
-  background: #374151;
-}
-
-/* ─── Dark mode base ────────────────────────────────────────────────────────── */
-.dark body {
-  background-color: #030712;
-  color: #F9FAFB;
-}
-
-/* ─── Animations ────────────────────────────────────────────────────────────── */
+/* ─── Motion ────────────────────────────────────────────────────────────── */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-
-@keyframes slideInRight {
-  from { opacity: 0; transform: translateX(20px); }
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(100%); }
   to   { opacity: 1; transform: translateX(0); }
 }
+.animate-fade-in { animation: fadeIn 0.18s ease forwards; }
+.animate-fadeIn  { animation: fadeIn 0.18s ease forwards; }
+.animate-slideIn { animation: slideIn 0.2s ease-out forwards; }
+.animate-modal   { animation: modalIn 0.18s ease-out both; }
+.animate-overlay { animation: overlayIn 0.15s ease-out both; }
 
-@keyframes pulse-soft {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.3s ease forwards;
+/* ─── Tag chip: tint comes from the tag's own hue (--h), per theme ───────── */
+.tag-chip {
+  background: hsl(var(--h) 85% 94%);
+  color: hsl(var(--h) 75% 26%);
+  border-color: hsl(var(--h) 70% 45% / 0.25);
+}
+.tag-chip .tag-dot { background: hsl(var(--h) 70% 45%); }
+.dark .tag-chip {
+  background: hsl(var(--h) 70% 55% / 0.18);
+  color: hsl(var(--h) 90% 82%);
+  border-color: hsl(var(--h) 70% 60% / 0.35);
+}
+.dark .tag-chip .tag-dot { background: hsl(var(--h) 75% 62%); }
+.tag-chip--neutral {
+  background: rgb(var(--muted) / 0.12);
+  color: rgb(var(--muted));
+  border-color: rgb(var(--muted) / 0.3);
+}
+.tag-chip--neutral .tag-dot,
+.dark .tag-chip--neutral .tag-dot { background: rgb(var(--muted) / 0.6); }
+.dark .tag-chip--neutral {
+  background: rgb(var(--muted) / 0.12);
+  color: rgb(var(--muted));
+  border-color: rgb(var(--muted) / 0.3);
 }
 
-/* ─── Keyboard shortcut pill ────────────────────────────────────────────────── */
-kbd {
-  font-family: 'Sora', monospace;
+/* ─── Note card ─────────────────────────────────────────────────────────── */
+.note-card { transition: box-shadow 0.18s ease, transform 0.18s ease; }
+.note-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+/* Stretched button: the whole card opens the note, actions sit above it. */
+.note-card__open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
 }
-
-/* ─── Selection color ───────────────────────────────────────────────────────── */
-::selection {
-  background: rgba(99, 102, 241, 0.2);
-  color: inherit;
+.note-card__open:focus-visible { outline: none; }
+.note-card__open:focus-visible::after {
+  outline: 2px solid rgb(var(--primary-ink));
+  outline-offset: 2px;
 }
-
-/* ─── Tailwind border-width 3px fix ────────────────────────────────────────── */
-.border-3 {
-  border-width: 3px;
+.note-card .card-action { opacity: 0; transition: opacity 0.15s ease; }
+.note-card:hover .card-action,
+.note-card:focus-within .card-action { opacity: 1; }
+@media (hover: none) {
+  .note-card .card-action { opacity: 1; }
 }

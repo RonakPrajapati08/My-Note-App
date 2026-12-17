@@ -8,11 +8,14 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { db } from "../../firebase";
+import { tagName } from "../../utils/tags";
 
 export default function TagForm({ user, onClose }) {
   const [tags, setTags] = useState([]);
   const [inputTag, setInputTag] = useState("");
   const [loading, setLoading] = useState(false);
+  // Save stays disabled until the saved tags have loaded, so an empty list can never wipe note tags.
+  const [loaded, setLoaded] = useState(false);
 
   // 🔥 Load existing tags
   useEffect(() => {
@@ -25,6 +28,7 @@ export default function TagForm({ user, onClose }) {
       if (data) {
         setTags(data.tags || []);
       }
+      setLoaded(true);
     });
 
     return () => unsub();
@@ -43,7 +47,11 @@ export default function TagForm({ user, onClose }) {
   // ✅ ADD TAG
   const handleAddTag = () => {
     const tag = inputTag.trim();
-    if (!tag || tags.includes(tag)) return;
+    if (!tag) return;
+    if (tags.some((t) => tagName(t).toLowerCase() === tag.toLowerCase())) {
+      alert(`Tag "${tag}" already exists.`);
+      return;
+    }
 
     // setTags([...tags, { tag, color: generateTagColor() }]);
     setTags([
@@ -58,51 +66,46 @@ export default function TagForm({ user, onClose }) {
 
   // ✅ REMOVE TAG
   const handleRemoveTag = (tag) => {
-    setTags(tags.filter((t) => t.name !== tag));
+    setTags(tags.filter((t) => tagName(t) !== tag));
   };
 
   // 🔥 SAVE TAGS TO FIRESTORE
   const handleSave = async () => {
-    if (!user) return;
+    if (!user || !loaded) return;
 
     try {
       setLoading(true);
 
-      const ref = doc(db, "users", user.uid, "settings", "main");
+      const keep = new Set(tags.map(tagName));
 
-      // ✅ save tags
-      await setDoc(
-        ref,
-        {
-          tags,
-          updatedAt: new Date(),
-        },
-        { merge: true },
-      );
-
-      // 🔥 SYNC NOTES (MAIN LOGIC)
+      // 1) Read-only: find notes that still carry a tag which is being removed.
       const notesRef = collection(db, "users", user.uid, "notes");
       const snap = await getDocs(notesRef);
+      const affected = snap.docs.filter((d) =>
+        (d.data().tags || []).some((t) => !keep.has(tagName(t))),
+      );
 
-      const updates = snap.docs.map(async (docSnap) => {
-        const note = docSnap.data();
+      // 2) Ask before touching any note. Notes are never deleted, only the tag is removed.
+      if (affected.length > 0) {
+        const ok = window.confirm(
+          `${affected.length} note${affected.length !== 1 ? "s" : ""} will have a removed tag taken off.\n` +
+            "The notes themselves will NOT be deleted.\n\nContinue?",
+        );
+        if (!ok) return;
+      }
 
-        if (!note.tags || note.tags.length === 0) return;
+      // 3) Save tag list (single source of truth for tag colours).
+      const ref = doc(db, "users", user.uid, "settings", "main");
+      await setDoc(ref, { tags, updatedAt: new Date() }, { merge: true });
 
-        // 👉 keep only valid tags
-        // const cleanedTags = note.tags.filter((t) => tags.includes(t));
-        const tagNames = tags.map((t) => t.name);
-
-        const cleanedTags = note.tags.filter((t) => tagNames.includes(t));
-
-        if (cleanedTags.length !== note.tags.length) {
-          return updateDoc(docSnap.ref, {
-            tags: cleanedTags,
-          });
-        }
-      });
-
-      await Promise.all(updates);
+      // 4) Only strip removed tag names from the affected notes.
+      await Promise.all(
+        affected.map((d) =>
+          updateDoc(d.ref, {
+            tags: (d.data().tags || []).filter((t) => keep.has(tagName(t))),
+          }),
+        ),
+      );
 
       onClose();
     } catch (err) {
@@ -114,14 +117,14 @@ export default function TagForm({ user, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50">
+      <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-pop p-6 mx-4">
         {/* HEADER */}
         <div className="flex justify-between items-center mb-5">
-          <h2 className="text-lg font-bold text-gray-800">Manage Tags</h2>
+          <h2 className="text-lg font-bold tracking-tight text-slate-900">Manage Tags</h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-xl"
+            className="text-slate-500 hover:text-slate-800 text-xl rounded-lg w-8 h-8 hover:bg-slate-100"
           >
             ✕
           </button>
@@ -129,7 +132,7 @@ export default function TagForm({ user, onClose }) {
 
         {/* TAG LIST */}
         <div className="mb-5">
-          <label className="text-sm font-semibold text-gray-600 mb-2 block">
+          <label className="text-sm font-semibold text-slate-700 mb-2 block">
             Tags
           </label>
 
@@ -157,7 +160,8 @@ export default function TagForm({ user, onClose }) {
                   />
                   {tagObj.name || tagObj} {/* ✅ fallback for old data */}
                   <button
-                    onClick={() => handleRemoveTag(tagObj.name || tagObj)}
+                    onClick={() => handleRemoveTag(tagName(tagObj))}
+                    aria-label={`Remove tag ${tagName(tagObj)}`}
                   >
                     ✕
                   </button>
@@ -172,11 +176,11 @@ export default function TagForm({ user, onClose }) {
               value={inputTag}
               onChange={(e) => setInputTag(e.target.value)}
               placeholder="Enter tag..."
-              className="flex-1 border px-3 py-2 rounded-lg focus:outline-indigo-500"
+              className="flex-1 h-11 border border-slate-300 px-3.5 rounded-xl text-slate-900 placeholder:text-slate-400 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
             />
             <button
               onClick={handleAddTag}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 rounded-lg"
+              className="bg-brand-600 hover:bg-brand-700 text-white px-5 rounded-xl font-semibold"
             >
               Add
             </button>
@@ -187,15 +191,15 @@ export default function TagForm({ user, onClose }) {
         <div className="flex justify-end gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border text-gray-600 hover:bg-gray-100"
+            className="h-11 px-5 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50"
           >
             Cancel
           </button>
 
           <button
             onClick={handleSave}
-            disabled={loading}
-            className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
+            disabled={loading || !loaded}
+            className="h-11 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold shadow-sm shadow-brand-600/30 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? "Saving..." : "Save Tags"}
           </button>

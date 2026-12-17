@@ -5,7 +5,7 @@ const LogoutButton = () => {
   const handleLogout = async () => {
     try {
       await signOut(auth);
-    } catch (error) {
+    } catch {
       alert("Logout failed");
     }
   };

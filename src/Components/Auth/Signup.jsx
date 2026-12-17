@@ -21,7 +21,7 @@
 //     setLoading(true);
 //     try {
 //       await createUserWithEmailAndPassword(auth, email, password);
-//       toast.success("Login Successful 🎉");
+//       toast.success("Login Successful");
 
 //       setTimeout(() => {
 //         navigate("/dashboard");
@@ -161,7 +161,8 @@ import { useState } from "react";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../../firebase";
 import { useNavigate, Link } from "react-router-dom";
-import toast from "react-hot-toast"; // ✅ Added this
+import toast from "react-hot-toast";
+import AuthShell, { Field, inputCls, primaryBtn } from "../UI/AuthShell";
 
 const Signup = () => {
   const [email, setEmail] = useState("");
@@ -180,10 +181,9 @@ const Signup = () => {
 
     setLoading(true);
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const userId = userCredential.user.uid;
+      await createUserWithEmailAndPassword(auth, email, password);
 
-      toast.success("Account Created Successfully 🎉"); // ✅ Message improved
+      toast.success("Account Created Successfully"); // ✅ Message improved
 
       setTimeout(() => {
         navigate("/");
@@ -196,118 +196,70 @@ const Signup = () => {
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center 
-  bg-gradient-to-br from-blue-200 via-sky-100 to-blue-300"
+    <AuthShell
+      title="Create your account"
+      subtitle="Start organising your notes in under a minute."
+      loading={loading}
+      loadingText="Creating your account…"
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/" className="font-semibold text-brand-700 hover:text-brand-800 hover:underline">
+            Sign in
+          </Link>
+        </>
+      }
     >
-      <div
-        className="relative backdrop-blur-2xl bg-white/40 
-    border border-white/50 
-    shadow-[0_8px_32px_rgba(31,38,135,0.15)]
-    rounded-3xl p-10 w-96"
-      >
-        {loading && (
-          <div
-            className="absolute inset-0 bg-white/40 backdrop-blur-sm 
-               flex items-center justify-center 
-               rounded-3xl z-50"
-          >
-            <div className="flex flex-col items-center gap-3">
-              <div className="w-10 h-10 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
-
-              <p className="text-blue-700 font-medium">
-                Creating your account...
-              </p>
-
-              <span className="text-blue-500 text-sm">
-                Please wait a moment
-              </span>
-            </div>
-          </div>
-        )}
-
-        <form onSubmit={handleSignup}>
-          <h2 className="text-3xl font-semibold mb-8 text-center text-blue-700">
-            Create Account
-          </h2>
-
+      <form onSubmit={handleSignup}>
+        <Field label="Email address" htmlFor="signup-email">
           <input
+            id="signup-email"
             type="email"
-            placeholder="Email"
-            className="w-full mb-5 p-3 rounded-xl 
-          bg-white/50 
-          border border-blue-200
-          placeholder-blue-400/70 
-          text-blue-700
-          focus:outline-none 
-          focus:ring-2 focus:ring-blue-300/60
-          transition duration-300"
+            autoComplete="email"
+            placeholder="you@example.com"
+            className={inputCls}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
           />
+        </Field>
 
+        <Field
+          label="Password"
+          htmlFor="signup-password"
+          hint={password.length === 0 ? "Use at least 6 characters." : undefined}
+          error={password.length > 0 ? passwordError : undefined}
+        >
           <input
+            id="signup-password"
             type="password"
-            placeholder="Password"
-            className={`w-full mb-6 p-3 rounded-xl 
-    bg-white/50 
-    border ${
-      password.length > 0 && password.length < 6
-        ? "border-red-300"
-        : password.length >= 6
-          ? "border-green-300"
-          : "border-blue-200"
-    }
-    placeholder-blue-400/70 
-    text-blue-700
-    focus:outline-none 
-    focus:ring-2 focus:ring-blue-300/60
-    transition duration-300`}
+            autoComplete="new-password"
+            placeholder="Create a password"
+            className={`${inputCls} ${
+              password.length > 0 && passwordError
+                ? "!border-red-400 focus:!ring-red-500/15"
+                : password.length >= 6
+                  ? "!border-emerald-500"
+                  : ""
+            }`}
             value={password}
             onChange={(e) => {
               const value = e.target.value;
               setPassword(value);
-
-              if (value.length < 6) {
-                setPasswordError("Password must be at least 6 characters");
-              } else {
-                setPasswordError("");
-              }
+              setPasswordError(value.length < 6 ? "Password must be at least 6 characters" : "");
             }}
             required
           />
-
-          {password.length > 0 && (
-            <p
-              className={`text-sm mb-4 ${
-                passwordError ? "text-red-500" : "text-green-600"
-              }`}
-            >
-              {passwordError ? passwordError : "Password looks good ✔"}
-            </p>
+          {password.length >= 6 && (
+            <p className="text-[13px] text-emerald-700 mt-1.5">Looks good ✓</p>
           )}
+        </Field>
 
-          <button
-            className="w-full bg-blue-400/70 
-          hover:bg-blue-500/80
-          text-white
-          py-3 rounded-xl font-semibold
-          shadow-md shadow-blue-300/40
-          transition duration-300"
-          >
-            Sign Up
-          </button>
-        </form>
-
-        <p className="text-center mt-6 text-blue-600">
-          Already have account?{" "}
-          <Link to="/" className="text-blue-700 font-medium hover:underline">
-            Login
-          </Link>
-        </p>
-      </div>
-    </div>
+        <button type="submit" disabled={loading} className={`${primaryBtn} mt-2`}>
+          Create account
+        </button>
+      </form>
+    </AuthShell>
   );
 };
 
