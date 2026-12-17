@@ -319,7 +319,7 @@ export default function NoteModal({ note, noteColors = [], onSave, onClose, ALL_
 
           {/* Title */}
           <div className="shrink-0 px-6 sm:px-10">
-            <div className="max-w-[760px] mx-auto">
+            <div>
               <input
                 ref={titleRef}
                 value={title}
@@ -336,7 +336,7 @@ export default function NoteModal({ note, noteColors = [], onSave, onClose, ALL_
 
           {/* Content: one scroll area that fills the panel */}
           <div className="flex-1 min-h-0 px-6 sm:px-10 pt-3 pb-4">
-            <div className="max-w-[760px] mx-auto h-full">
+            <div className="h-full">
               <textarea
                 value={text}
                 onChange={(e) => {
@@ -354,7 +354,7 @@ export default function NoteModal({ note, noteColors = [], onSave, onClose, ALL_
           </div>
 
           {error && (
-            <p role="alert" className="shrink-0 px-6 sm:px-10 pb-2 text-sm font-medium text-danger max-w-[800px] mx-auto w-full">
+            <p role="alert" className="shrink-0 px-6 sm:px-10 pb-2 text-sm font-medium text-danger">
               {error}
             </p>
           )}
