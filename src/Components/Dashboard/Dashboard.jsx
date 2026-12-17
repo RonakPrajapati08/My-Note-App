@@ -493,17 +493,22 @@ export default function Dashboard({ user }) {
   // Tag colours come only from settings/main.tags (single source of truth).
   const tagColors = useMemo(() => buildTagMap(ALL_TAGS), [ALL_TAGS]);
 
+  // < 768px: sidebar is a drawer. 768-1023px: collapsed (icons). >= 1024px: expanded.
+  // The collapsed state only changes when the screen crosses a breakpoint, so the
+  // user's own collapse/expand choice is kept while resizing inside one range.
   useEffect(() => {
+    let band = null;
     const check = () => {
-      const mobile = window.innerWidth < 1024;
-      setIsMobile(mobile);
-
-      // 👉 mobile ma default mini sidebar
-      if (mobile) {
-        setSidebarCollapsed(true);
+      const w = window.innerWidth;
+      const next = w < 768 ? "phone" : w < 1024 ? "tablet" : "desktop";
+      setIsMobile(next === "phone");
+      if (next !== band) {
+        if (next === "tablet") setSidebarCollapsed(true);
+        if (next === "desktop") setSidebarCollapsed(false);
+        if (next !== "phone") setMobileSidebarOpen(false);
+        band = next;
       }
     };
-
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
@@ -707,25 +712,31 @@ export default function Dashboard({ user }) {
         ? "Favorites"
         : "Archived";
 
+  const counts = {
+    all: notes.filter((n) => !n.archived).length,
+    favorites: notes.filter((n) => n.favorite && !n.archived).length,
+    archived: notes.filter((n) => n.archived).length,
+  };
+  const tagCounts = {};
+  notes.forEach((n) => {
+    if (n.archived) return;
+    (n.tags || []).forEach((t) => {
+      tagCounts[t] = (tagCounts[t] || 0) + 1;
+    });
+  });
+
   return (
     <>
-
       <div className="min-h-screen bg-bg">
         <Sidebar
           section={section}
           onSection={(s) => {
             setSection(s);
             setPage(1);
-            setMobileSidebarOpen(false); // close on click
+            setMobileSidebarOpen(false);
           }}
           collapsed={sidebarCollapsed}
-          onToggle={() => {
-            if (isMobile) {
-              setMobileSidebarOpen((p) => !p); // ✅ toggle open/close
-            } else {
-              setSidebarCollapsed((c) => !c);
-            }
-          }}
+          onToggle={() => setSidebarCollapsed((c) => !c)}
           activeTag={activeTag}
           onTag={(t) => {
             setActiveTag(t);
@@ -735,93 +746,61 @@ export default function Dashboard({ user }) {
           dark={dark}
           user={user}
           onLogout={handleLogout}
+          onToggleTheme={() => setDark((d) => !d)}
           ALL_TAGS={ALL_TAGS}
           TAG_COLORS={tagColors}
+          counts={counts}
+          tagCounts={tagCounts}
           isMobile={isMobile}
           mobileOpen={mobileSidebarOpen}
-          onAddNote={() => setNoteModal({ note: null })}
-          onOpenTagForm={() => setTagModalOpen(true)}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
+          onAddNote={() => {
+            setMobileSidebarOpen(false);
+            setNoteModal({ note: null });
+          }}
+          onOpenTagForm={() => {
+            setMobileSidebarOpen(false);
+            setTagModalOpen(true);
+          }}
         />
 
         {isMobile && mobileSidebarOpen && (
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-30"
+            className="fixed inset-0 bg-black/50 z-30 animate-overlay"
             onClick={() => setMobileSidebarOpen(false)}
+            aria-hidden="true"
           />
         )}
 
-        <Navbar
-          search={search}
-          onSearch={(s) => {
-            setSearch(s);
-            setPage(1);
-          }}
-          viewMode={viewMode}
-          onViewMode={setViewMode}
-          sortBy={sortBy}
-          onSort={setSortBy}
-          onAdd={() => setNoteModal({ note: null })}
-          dark={dark}
-          onDark={() => setDark((d) => !d)}
-          sidebarCollapsed={sidebarCollapsed}
-          // onMobileMenu={() => setSidebarCollapsed((c) => !c)}
-          onMobileMenu={() => {
-            if (isMobile) {
-              setMobileSidebarOpen(true);
-            } else {
-              setSidebarCollapsed((c) => !c);
-            }
-          }}
-          onOpenTagForm={() => setTagModalOpen(true)}
-          user={user}
-        />
-
-        <main
-          className="transition-all duration-300 pt-16"
-          // style={{ marginLeft: sidebarCollapsed ? "68px" : "240px" }}
-          style={{
-            marginLeft: isMobile
-              ? "68px" // 👉 mini sidebar space
-              : sidebarCollapsed
-                ? "68px"
-                : "240px",
-          }}
+        <div
+          className="transition-[margin] duration-200"
+          style={{ marginLeft: isMobile ? 0 : sidebarCollapsed ? 68 : 248 }}
         >
-          <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
-            <div className="flex items-end justify-between gap-4 mb-6">
-              <div>
-                <h1
-                  className={`text-2xl md:text-[28px] font-extrabold tracking-tight ${dark ? "text-white" : "text-slate-900"}`}
-                >
-                  {sectionLabel}
-                </h1>
-                <p className={`text-sm mt-1 ${dark ? "text-slate-400" : "text-slate-600"}`}>
-                  {loading
-                    ? "Loading..."
-                    : `${filtered.length} note${filtered.length !== 1 ? "s" : ""}${activeTag ? ` · #${activeTag}` : ""}`}
-                </p>
-              </div>
+          <Navbar
+            search={search}
+            onSearch={(s) => {
+              setSearch(s);
+              setPage(1);
+            }}
+            viewMode={viewMode}
+            onViewMode={setViewMode}
+            sortBy={sortBy}
+            onSort={setSortBy}
+            onAdd={() => setNoteModal({ note: null })}
+            showMenuButton={isMobile}
+            onMenu={() => setMobileSidebarOpen(true)}
+            canDeleteAll={!loading && filtered.length > 0}
+            onDeleteAll={() => setDeleteTarget("all")}
+          />
 
-              {!loading && filtered.length > 0 && (
-                <button
-                  onClick={() => setDeleteTarget("all")}
-                  className={`h-10 flex items-center gap-2 px-3.5 text-sm font-semibold rounded-xl border transition-colors ${dark ? "text-red-400 border-red-500/30 hover:bg-red-500/10" : "text-red-600 border-red-200 bg-white hover:bg-red-50"}`}
-                >
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                  <span className="hidden sm:inline">Delete All</span>
-                </button>
-              )}
+          <main className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto">
+            <div className="mb-6">
+              <h1 className="text-display font-bold tracking-tight">{sectionLabel}</h1>
+              <p className="text-sm text-muted mt-1">
+                {loading
+                  ? "Loading…"
+                  : `${filtered.length} note${filtered.length !== 1 ? "s" : ""}${activeTag ? ` · #${activeTag}` : ""}`}
+              </p>
             </div>
 
             <NoteGrid
@@ -839,8 +818,8 @@ export default function Dashboard({ user }) {
               onArchive={handleArchive}
               onAdd={() => setNoteModal({ note: null })}
             />
-          </div>
-        </main>
+          </main>
+        </div>
 
         {noteModal && (
           <NoteModal

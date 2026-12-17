@@ -9,12 +9,18 @@ const MenuContext = createContext({ close: () => {} });
  *   <MenuItem icon="trash" danger onSelect={...}>Delete all</MenuItem>
  * </Menu>
  */
-export default function Menu({ trigger, align = "right", defaultOpen = false, children, className = "" }) {
+export default function Menu({ trigger, align = "right", placement = "bottom", defaultOpen = false, children, className = "" }) {
   const [open, setOpen] = useState(defaultOpen);
   const wrapRef = useRef(null);
   const triggerRef = useRef(null);
   const listRef = useRef(null);
   const menuId = useId();
+
+  // Only items that are actually rendered (some can be hidden by responsive CSS).
+  const items = () =>
+    [...(listRef.current?.querySelectorAll('[role^="menuitem"]:not([disabled])') || [])].filter(
+      (el) => el.getClientRects().length > 0,
+    );
 
   const close = (returnFocus = true) => {
     setOpen(false);
@@ -23,7 +29,7 @@ export default function Menu({ trigger, align = "right", defaultOpen = false, ch
 
   useEffect(() => {
     if (!open) return;
-    listRef.current?.querySelector('[role="menuitem"]:not([disabled])')?.focus();
+    items()[0]?.focus();
     const onDown = (e) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
     };
@@ -32,12 +38,12 @@ export default function Menu({ trigger, align = "right", defaultOpen = false, ch
   }, [open]);
 
   const onListKey = (e) => {
-    const items = [...listRef.current.querySelectorAll('[role="menuitem"]:not([disabled])')];
-    const i = items.indexOf(document.activeElement);
-    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
-    else if (e.key === "Home") { e.preventDefault(); items[0]?.focus(); }
-    else if (e.key === "End") { e.preventDefault(); items[items.length - 1]?.focus(); }
+    const list = items();
+    const i = list.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); list[(i + 1) % list.length]?.focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); list[(i - 1 + list.length) % list.length]?.focus(); }
+    else if (e.key === "Home") { e.preventDefault(); list[0]?.focus(); }
+    else if (e.key === "End") { e.preventDefault(); list[list.length - 1]?.focus(); }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
     else if (e.key === "Tab") setOpen(false);
   };
@@ -50,6 +56,7 @@ export default function Menu({ trigger, align = "right", defaultOpen = false, ch
           onClick: () => setOpen((o) => !o),
           onKeyDown: (e) => {
             if (e.key === "ArrowDown" && !open) { e.preventDefault(); setOpen(true); }
+            if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); close(); }
           },
           "aria-haspopup": "menu",
           "aria-expanded": open,
@@ -61,9 +68,9 @@ export default function Menu({ trigger, align = "right", defaultOpen = false, ch
             id={menuId}
             role="menu"
             onKeyDown={onListKey}
-            className={`animate-fade-in absolute z-40 mt-2 min-w-[200px] p-1.5 rounded-card border border-border bg-surface shadow-pop ${
-              align === "right" ? "right-0" : "left-0"
-            }`}
+            className={`animate-fade-in absolute z-40 min-w-[220px] p-1.5 rounded-card border border-border bg-surface shadow-pop ${
+              placement === "top" ? "bottom-full mb-2" : "mt-2"
+            } ${align === "right" ? "right-0" : "left-0"}`}
           >
             {children}
           </div>
@@ -73,12 +80,13 @@ export default function Menu({ trigger, align = "right", defaultOpen = false, ch
   );
 }
 
-export function MenuItem({ icon, danger = false, onSelect, children, disabled }) {
+export function MenuItem({ icon, danger = false, checked, onSelect, children, disabled }) {
   const { close } = useContext(MenuContext);
   return (
     <button
       type="button"
-      role="menuitem"
+      role={checked === undefined ? "menuitem" : "menuitemradio"}
+      aria-checked={checked === undefined ? undefined : checked}
       disabled={disabled}
       onClick={() => {
         close(false);
@@ -89,9 +97,14 @@ export function MenuItem({ icon, danger = false, onSelect, children, disabled })
       }`}
     >
       {icon && <Icon name={icon} />}
-      {children}
+      <span className="flex-1 truncate">{children}</span>
+      {checked && <Icon name="check" className="text-primary-ink" />}
     </button>
   );
+}
+
+export function MenuLabel({ children }) {
+  return <div className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-muted">{children}</div>;
 }
 
 export function MenuSeparator() {

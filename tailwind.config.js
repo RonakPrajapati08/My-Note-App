@@ -3,7 +3,7 @@ const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 
 export default {
   darkMode: 'class',
-  content: ["./index.html", "./design-preview.html", "./src/**/*.{js,jsx,ts,tsx}"],
+  content: ["./index.html", "./design-preview.html", "./src/**/*.{js,jsx,ts,tsx}", "./dev-mock/**/*.{js,jsx,html}"],
   theme: {
     extend: {
       fontFamily: {

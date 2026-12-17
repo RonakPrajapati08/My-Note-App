@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
-    "backup": "node scripts/backup-firestore.mjs"
+    "backup": "node scripts/backup-firestore.mjs",
+    "dev:mock": "vite --config vite.mock.config.js --port 5200"
   },
   "dependencies": {
     "@fortawesome/free-regular-svg-icons": "^7.2.0",

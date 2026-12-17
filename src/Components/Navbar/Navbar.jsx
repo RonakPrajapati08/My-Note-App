@@ -1,30 +1,16 @@
-const Icon = ({ d, size = 18, className = "" }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-    aria-hidden="true"
-  >
-    <path d={d} />
-  </svg>
-);
+import { useEffect, useRef } from "react";
+import Icon from "../UI/Icon";
+import IconButton from "../UI/IconButton";
+import Select from "../UI/Select";
+import Menu, { MenuItem, MenuLabel, MenuSeparator } from "../UI/Menu";
+import { controlClass } from "../UI/Input";
+import { isMac } from "../../utils/noteColors";
 
-const ICONS = {
-  search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0",
-  close: "M6 18L18 6M6 6l12 12",
-  grid: "M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z",
-  list: "M4 6h16M4 12h16M4 18h16",
-  sun: "M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z",
-  moon: "M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z",
-  plus: "M12 4v16m8-8H4",
-  tag: "M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82zM7 7h.01",
-};
+const SORTS = [
+  { value: "date-desc", label: "Newest first" },
+  { value: "date-asc", label: "Oldest first" },
+  { value: "title", label: "Title A–Z" },
+];
 
 export default function Navbar({
   search,
@@ -34,140 +20,133 @@ export default function Navbar({
   sortBy,
   onSort,
   onAdd,
-  dark,
-  onDark,
-  sidebarCollapsed,
-  onOpenTagForm,
+  onMenu, // opens the drawer on mobile
+  showMenuButton,
+  onDeleteAll,
+  canDeleteAll,
 }) {
-  const shell = dark
-    ? "bg-slate-900/80 border-slate-800"
-    : "bg-white/80 border-slate-200";
+  const searchRef = useRef(null);
 
-  const field = dark
-    ? "bg-slate-800/80 border-slate-700 text-slate-100 focus-within:border-brand-400 focus-within:ring-brand-500/30"
-    : "bg-slate-100/80 border-transparent text-slate-800 focus-within:bg-white focus-within:border-brand-500 focus-within:ring-brand-500/20";
-
-  const ghostBtn = dark
-    ? "text-slate-300 hover:bg-slate-800 hover:text-white"
-    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900";
+  // Ctrl/⌘ + K focuses the search box.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <>
-      <header
-        className={`fixed top-0 right-0 h-16 z-30 flex items-center gap-2 md:gap-3 px-3 md:px-6 border-b backdrop-blur-xl transition-all duration-300 ${shell}`}
-        style={{ left: sidebarCollapsed ? "68px" : "240px" }}
-      >
+      <header className="sticky top-0 z-30 h-16 flex items-center gap-2 md:gap-3 px-3 sm:px-6 bg-surface border-b border-border">
+        {showMenuButton && <IconButton icon="menu" label="Open menu" onClick={onMenu} />}
+
         {/* Search */}
-        <label
-          className={`flex-1 max-w-xl flex items-center gap-2.5 h-10 px-3.5 rounded-xl border text-sm ring-0 focus-within:ring-4 transition-all ${field}`}
-        >
-          <Icon d={ICONS.search} size={16} className="text-slate-400 shrink-0" />
+        <div className="relative flex-1 min-w-0 max-w-[560px]">
+          <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
           <input
+            ref={searchRef}
+            type="search"
             value={search}
             onChange={(e) => onSearch(e.target.value)}
-            placeholder="Search notes, tags…"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                onSearch("");
+                e.currentTarget.blur();
+              }
+            }}
+            placeholder="Search notes"
             aria-label="Search notes"
-            className="flex-1 bg-transparent outline-none text-sm font-medium placeholder:text-slate-400 placeholder:font-normal min-w-0"
+            className={`${controlClass} pl-10 pr-3 lg:pr-16 [&::-webkit-search-cancel-button]:hidden`}
           />
-          {search && (
-            <button
-              onClick={() => onSearch("")}
-              aria-label="Clear search"
-              className="text-slate-400 hover:text-slate-600 p-0.5 rounded"
+          {search ? (
+            <IconButton
+              icon="close"
+              label="Clear search"
+              size="sm"
+              onClick={() => {
+                onSearch("");
+                searchRef.current?.focus();
+              }}
+              className="absolute right-1 top-1/2 -translate-y-1/2"
+            />
+          ) : (
+            <kbd
+              aria-hidden="true"
+              className="hidden lg:inline-flex absolute right-2.5 top-1/2 -translate-y-1/2 items-center h-6 px-1.5 rounded-md border border-border bg-bg text-xs font-semibold text-muted"
             >
-              <Icon d={ICONS.close} size={14} />
-            </button>
+              {isMac() ? "⌘ K" : "Ctrl K"}
+            </kbd>
           )}
-        </label>
+        </div>
 
-        <div className="flex-1 hidden md:block" />
-
-        {/* Sort + view */}
-        <div className="hidden md:flex items-center gap-2">
-          <select
-            value={sortBy}
-            onChange={(e) => onSort(e.target.value)}
-            aria-label="Sort notes"
-            className={`h-10 text-[13px] font-semibold px-3 rounded-xl border outline-none cursor-pointer transition-colors focus:ring-4 focus:ring-brand-500/20 ${
-              dark
-                ? "bg-slate-800 border-slate-700 text-slate-200"
-                : "bg-white border-slate-200 text-slate-700 hover:border-slate-300"
-            }`}
-          >
-            <option value="date-desc">Newest first</option>
-            <option value="date-asc">Oldest first</option>
-            <option value="title">Title A–Z</option>
-          </select>
-
-          <div
-            className={`flex h-10 items-center rounded-xl border p-1 ${
-              dark ? "border-slate-700 bg-slate-800" : "border-slate-200 bg-white"
-            }`}
-            role="group"
-            aria-label="View mode"
-          >
-            {["grid", "list"].map((v) => (
-              <button
-                key={v}
-                onClick={() => onViewMode(v)}
-                aria-pressed={viewMode === v}
-                aria-label={`${v} view`}
-                className={`h-8 w-8 grid place-items-center rounded-lg transition-all ${
-                  viewMode === v
-                    ? "bg-brand-600 text-white shadow-sm"
-                    : dark
-                      ? "text-slate-400 hover:text-white"
-                      : "text-slate-500 hover:text-slate-900"
-                }`}
-              >
-                <Icon d={ICONS[v]} size={16} />
-              </button>
+        {/* Sort + view (tablet and up). On phones they live in the ⋯ menu. */}
+        <div className="hidden md:block w-[168px] ml-auto shrink-0">
+          <Select aria-label="Sort notes" value={sortBy} onChange={(e) => onSort(e.target.value)}>
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>{s.label}</option>
             ))}
-          </div>
+          </Select>
         </div>
 
-        {/* Theme */}
-        <button
-          onClick={onDark}
-          aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-          title={dark ? "Light mode" : "Dark mode"}
-          className={`h-10 w-10 grid place-items-center rounded-xl transition-colors ${ghostBtn} ${
-            dark ? "text-amber-300" : ""
-          }`}
+        <div
+          role="group"
+          aria-label="View mode"
+          className="hidden md:flex items-center h-10 p-0.5 rounded-control border border-border bg-surface shrink-0"
         >
-          <Icon d={dark ? ICONS.sun : ICONS.moon} />
-        </button>
-
-        {/* Actions */}
-        <div className="hidden lg:flex items-center gap-2">
-          <button
-            onClick={onOpenTagForm}
-            className={`h-10 inline-flex items-center gap-2 px-4 text-sm font-semibold rounded-xl border transition-colors ${
-              dark
-                ? "border-slate-700 text-slate-200 hover:bg-slate-800"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300"
-            }`}
-          >
-            <Icon d={ICONS.tag} size={16} />
-            Manage tags
-          </button>
-          <button
-            onClick={onAdd}
-            className="h-10 inline-flex items-center gap-2 px-4 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm shadow-brand-600/30 transition-all active:scale-[0.98] shrink-0"
-          >
-            <Icon d={ICONS.plus} size={16} />
-            New note
-          </button>
+          {["grid", "list"].map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => onViewMode(v)}
+              aria-pressed={viewMode === v}
+              aria-label={`${v === "grid" ? "Grid" : "List"} view`}
+              title={`${v === "grid" ? "Grid" : "List"} view`}
+              className={`w-9 h-8 grid place-items-center rounded-lg transition-colors ${
+                viewMode === v ? "bg-primary/10 text-primary-ink" : "text-muted hover:text-ink"
+              }`}
+            >
+              <Icon name={v} />
+            </button>
+          ))}
         </div>
+
+        {/* Overflow menu: Delete All lives here */}
+        <Menu
+          className="ml-auto md:ml-0 shrink-0"
+          trigger={(p) => <IconButton icon="more" label="More actions" variant="secondary" {...p} />}
+        >
+          <div className="md:hidden">
+            <MenuLabel>Sort by</MenuLabel>
+            {SORTS.map((s) => (
+              <MenuItem key={s.value} checked={sortBy === s.value} onSelect={() => onSort(s.value)}>
+                {s.label}
+              </MenuItem>
+            ))}
+            <MenuSeparator />
+            <MenuLabel>View</MenuLabel>
+            <MenuItem icon="grid" checked={viewMode === "grid"} onSelect={() => onViewMode("grid")}>Grid view</MenuItem>
+            <MenuItem icon="list" checked={viewMode === "list"} onSelect={() => onViewMode("list")}>List view</MenuItem>
+            <MenuSeparator />
+          </div>
+          <MenuItem icon="trash" danger disabled={!canDeleteAll} onSelect={onDeleteAll}>
+            Delete all notes…
+          </MenuItem>
+        </Menu>
       </header>
 
-      {/* Mobile floating action button */}
+      {/* Phones: floating "New note" (the sidebar button is inside the drawer) */}
       <button
+        type="button"
         onClick={onAdd}
-        aria-label="Create new note"
-        className="fixed bottom-6 right-5 lg:hidden z-20 w-14 h-14 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white shadow-pop shadow-brand-600/40 grid place-items-center transition-transform active:scale-95"
+        aria-label="New note"
+        className="md:hidden fixed bottom-5 right-5 z-30 w-14 h-14 rounded-2xl bg-primary hover:bg-primary-hover text-white shadow-hover grid place-items-center transition-colors active:translate-y-px"
       >
-        <Icon d={ICONS.plus} size={22} />
+        <Icon name="plus" size={22} />
       </button>
     </>
   );

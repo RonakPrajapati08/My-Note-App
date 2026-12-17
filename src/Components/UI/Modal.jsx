@@ -39,7 +39,7 @@ export default function Modal({
     document.body.style.overflow = "hidden";
 
     const focusables = () =>
-      [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+      [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
 
     // Move focus into the dialog (requested element, else first control, else the panel).
     (initialFocusRef?.current || focusables()[0] || panel).focus();
