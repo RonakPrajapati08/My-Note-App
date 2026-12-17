@@ -1,6 +1,16 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
-export default function DeleteModal({ bulk = false, onConfirm, onCancel, dark }) {
+export default function DeleteModal({
+  bulk = false,
+  count = 0,
+  archivedCount = 0,
+  onConfirm,
+  onCancel,
+  dark,
+}) {
+  const [typed, setTyped] = useState("");
+  const canConfirm = !bulk || typed === "DELETE";
+
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onCancel();
     document.addEventListener("keydown", onKey);
@@ -32,14 +42,46 @@ export default function DeleteModal({ bulk = false, onConfirm, onCancel, dark })
           {bulk ? "Delete all notes?" : "Delete this note?"}
         </h3>
         <p id="delete-desc" className={`text-sm leading-6 mt-1.5 ${dark ? "text-slate-400" : "text-slate-600"}`}>
-          {bulk
-            ? "Every note in this view will be permanently removed. This action cannot be undone."
-            : "This note will be permanently removed. This action cannot be undone."}
+          {bulk ? (
+            <>
+              <strong className={dark ? "text-white" : "text-slate-900"}>
+                {count} note{count !== 1 ? "s" : ""}
+              </strong>{" "}
+              will be permanently deleted, including{" "}
+              <strong className={dark ? "text-white" : "text-slate-900"}>
+                {archivedCount} archived
+              </strong>
+              . Search and tag filters are ignored. This cannot be undone.
+            </>
+          ) : (
+            "This note will be permanently removed. This action cannot be undone."
+          )}
         </p>
+        {bulk && (
+          <div className="mt-4">
+            <label
+              htmlFor="delete-confirm"
+              className={`block text-sm font-semibold mb-1.5 ${dark ? "text-slate-200" : "text-slate-700"}`}
+            >
+              Type <span className="font-mono text-red-600">DELETE</span> to confirm
+            </label>
+            <input
+              id="delete-confirm"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              autoComplete="off"
+              autoFocus
+              placeholder="DELETE"
+              className={`w-full h-11 px-3.5 rounded-xl border font-mono text-sm outline-none focus:border-red-500 focus:ring-4 focus:ring-red-500/15 ${
+                dark ? "bg-slate-800 border-slate-700 text-white" : "bg-white border-slate-300 text-slate-900"
+              }`}
+            />
+          </div>
+        )}
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 mt-6">
           <button
             onClick={onCancel}
-            autoFocus
+            autoFocus={!bulk}
             className={`h-11 px-5 rounded-xl text-sm font-semibold border transition-colors ${
               dark
                 ? "border-slate-700 text-slate-200 hover:bg-slate-800"
@@ -50,9 +92,10 @@ export default function DeleteModal({ bulk = false, onConfirm, onCancel, dark })
           </button>
           <button
             onClick={onConfirm}
-            className="h-11 px-5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm shadow-red-600/30 transition-colors"
+            disabled={!canConfirm}
+            className="h-11 px-5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm shadow-red-600/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-red-600"
           >
-            {bulk ? "Delete all" : "Delete note"}
+            {bulk ? `Delete ${count} note${count !== 1 ? "s" : ""}` : "Delete note"}
           </button>
         </div>
       </div>

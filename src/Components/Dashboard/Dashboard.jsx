@@ -904,6 +904,12 @@ export default function Dashboard({ user }) {
         {deleteTarget && (
           <DeleteModal
             bulk={deleteTarget === "all"}
+            count={
+              section === "archived"
+                ? notes.filter((n) => n.archived).length
+                : notes.length
+            }
+            archivedCount={notes.filter((n) => n.archived).length}
             onConfirm={() =>
               deleteTarget === "all"
                 ? handleDeleteAll()
