@@ -625,6 +625,9 @@ function App() {
         path="/dashboard/:userId"
         element={user ? <Dashboard user={user} /> : <Navigate to="/" />}
       />
+      {/* /login is an alias for the login page; unknown URLs go home instead of a blank screen */}
+      <Route path="/login" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

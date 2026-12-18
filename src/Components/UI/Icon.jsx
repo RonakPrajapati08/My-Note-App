@@ -23,6 +23,10 @@ const PATHS = {
   minimize: "M8 4v4H4M16 4v4h4M8 20v-4H4M16 20v-4h4",
   alert: "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z",
   menu: "M4 6h16M4 12h16M4 18h16",
+  back: "M15 18l-6-6 6-6",
+  copy: "M9 9h10v10H9zM5 15V5h10",
+  download: "M12 4v11m0 0l-4-4m4 4l4-4M5 20h14",
+  cloudCheck: "M7 18a4 4 0 01-.5-7.97A5.5 5.5 0 0117 9a4.5 4.5 0 01.5 9zM9.5 13.5l2 2 3.5-3.5",
 };
 
 export default function Icon({ name, size = 18, filled = false, className = "" }) {
