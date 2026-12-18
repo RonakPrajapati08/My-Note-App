@@ -605,36 +605,36 @@ export default function Dashboard({ user }) {
     setReloadKey((k) => k + 1);
   };
 
-  const handleSaveNote = async (data) => {
-    try {
-      if (noteModal?.note?.id) {
-        const ref = doc(db, "users", user.uid, "notes", noteModal.note.id);
-        await updateDoc(ref, {
-          title: data.title,
-          text: data.text,
-          color: data.color,
-          tags: data.tags,
-          favorite: data.favorite ?? noteModal.note.favorite ?? false,
-        });
-        toast.success("Note updated");
-      } else {
-        await addDoc(collection(db, "users", user.uid, "notes"), {
-          title: data.title,
-          text: data.text,
-          color: data.color,
-          tags: data.tags,
-          favorite: data.favorite ?? false,
-          archived: false,
-          createdAt: serverTimestamp(),
-        });
-        toast.success("Note created");
-        confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
-      }
-    } catch (e) {
-      console.error(e);
-      toast.error("Something went wrong");
+  // Auto-save target for the editor: creates the note on first call, updates afterwards.
+  // Resolves with the note id; throws on failure so the editor can show the error.
+  const persistNote = async (data, id) => {
+    const fields = {
+      title: data.title,
+      text: data.text, // plain text (search, previews, backups)
+      html: data.html, // rich content
+      color: data.color,
+      tags: data.tags,
+      favorite: !!data.favorite,
+      updatedAt: serverTimestamp(),
+    };
+    if (id) {
+      await updateDoc(doc(db, "users", user.uid, "notes", id), fields);
+      return id;
     }
+    const ref = await addDoc(collection(db, "users", user.uid, "notes"), {
+      ...fields,
+      archived: false,
+      createdAt: serverTimestamp(),
+    });
+    return ref.id;
+  };
+
+  const handleCloseEditor = (info) => {
     setNoteModal(null);
+    if (info?.created) {
+      toast.success("Note created");
+      confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+    }
   };
 
   const handleDeleteNote = async (id) => {
@@ -856,8 +856,8 @@ export default function Dashboard({ user }) {
             noteColors={NOTE_COLORS}
             ALL_TAGS={ALL_TAGS}
             tagMap={tagColors}
-            onSave={handleSaveNote}
-            onClose={() => setNoteModal(null)}
+            onSave={persistNote}
+            onClose={handleCloseEditor}
             dark={dark}
           />
         )}
